@@ -125,6 +125,15 @@ export const EquipmentDetailDrawer: React.FC<{
                             : tx(`在庫 · ${item.loc}`, `In Store · ${item.loc}`)}
                         </span>
                       </div>
+                      {item.remark &&
+                        item.remark !== '每月內部核查項目' &&
+                        item.remark !== 'Monthly In-house Check' &&
+                        item.remark !== 'FCC01 每月內檢項目' && (
+                          <div>
+                            {tx('存放備註：', 'Remark: ')}
+                            <span className="font-semibold text-ink">{item.remark}</span>
+                          </div>
+                        )}
                     </div>
                     <button
                       type="button"

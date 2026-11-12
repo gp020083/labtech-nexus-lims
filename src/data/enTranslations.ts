@@ -370,6 +370,8 @@ export function localizeEquipment(eq: EquipmentItem, lang: 'zh' | 'en'): Equipme
     remark:
       eq.remark === '每月內部核查項目' || eq.remark === 'FCC01 每月內檢項目'
         ? 'Monthly In-house Check'
+        : eq.remark?.includes('歐美大地倉')
+        ? eq.remark.replace('歐美大地倉', 'Earth Products Warehouse')
         : eq.remark,
     currentLoan: eq.currentLoan
       ? {

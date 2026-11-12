@@ -51,7 +51,17 @@ export const EquipmentMobileList: React.FC<EquipmentMobileListProps> = ({
             </div>
 
             <div onClick={() => onOpenDetail(eq.code)} className="cursor-pointer">
-              <div className="text-sm font-extrabold text-slate-900 leading-snug">{eq.name}</div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-sm font-extrabold text-slate-900 leading-snug">{eq.name}</span>
+                {eq.remark &&
+                  eq.remark !== '每月內部核查項目' &&
+                  eq.remark !== 'Monthly In-house Check' &&
+                  eq.remark !== 'FCC01 每月內檢項目' && (
+                    <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
+                      {eq.remark}
+                    </span>
+                  )}
+              </div>
               <div className="mt-0.5 font-mono text-[11px] text-slate-500 break-words">{eq.maker} · {eq.model} ｜ S/N {eq.serial}</div>
             </div>
 

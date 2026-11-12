@@ -187,7 +187,13 @@ export function buildHoklasFieldWorksheetData(params: {
   const inUseEq = equipment.filter((e) => e.inUse !== 'N').map((e) => localizeEquipment(e, 'en'));
 
   const candidateRows: HoklasWorksheetEquipmentRow[] = inUseEq
-    .filter((e) => equipmentMatchesStp(e, cleanStp))
+    .filter((e) => {
+      if (!equipmentMatchesStp(e, cleanStp)) return false;
+      const rawDue = (e.certDue || e.due || '').trim();
+      const validIso = /^\d{4}-\d{2}-\d{2}/.test(rawDue);
+      if (!validIso && (e.req || '').trim().toUpperCase().startsWith('E')) return false;
+      return true;
+    })
     .map((e) => ({
       code: e.code,
       name: toEnglishWorksheetText(e.name, 'Calibrated Test Instrument'),
@@ -619,8 +625,10 @@ export function buildWhatsAppDispatchBriefing(params: {
     for (const code of stpCodes) {
       const matches = activeEq.filter((e) => {
         if (e.currentLoan) return false;
-        const due = (e.certDue || e.due || '').slice(0, 10);
-        if (due && due < refToday) return false;
+        const rawDue = (e.certDue || e.due || '').trim();
+        const validIso = /^\d{4}-\d{2}-\d{2}/.test(rawDue) ? rawDue.slice(0, 10) : '';
+        if (!validIso && (e.req || '').trim().toUpperCase().startsWith('E')) return false;
+        if (validIso && validIso < refToday) return false;
         const tags = e.testTags || e.tests.split('+').map((s) => s.trim()).filter(Boolean);
         return tags.includes(code);
       });

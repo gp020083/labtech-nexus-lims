@@ -802,6 +802,109 @@ function createFreshState() {
   return { jobs, loans, equipment, tests, events, pinnedStps, calcRecords, driveFiles };
 }
 
+function reconcileEquipmentWithSeed(
+  existingEquipment: EquipmentItem[],
+  loansList: EquipmentLoanRecord[]
+): EquipmentItem[] {
+  const seedEquipment = buildInitialEquipment(loansList);
+  const seedMap = new Map(seedEquipment.map((s) => [s.code, s]));
+  const eqCodes = new Set(existingEquipment.map((eq) => eq.code));
+  const legacySeedTests: Record<string, string[]> = {
+    'LT-TD-01': ['FC + SO + BL'],
+    'LT-LC-01': ['PO + PLT'],
+    'LT-DC-01': ['KD + SO'],
+    'LT-DC-03': ['KD + SO'],
+    'LT-CP-01': ['KD'],
+    'LT-CP-02': ['KD'],
+    'LT-CP-03': ['KD'],
+    'LT-TM-01': ['KD + SO + FC + BL', 'FC + BL'],
+    'LT-TM-02': ['BL', 'FC + BL', 'KD + SO + FC + BL'],
+    'LT-MM-01': ['FC + BL'],
+    'LT-LV-01': ['KD + PLT', 'KD + SO + FC + BL'],
+  };
+
+  return [
+    ...existingEquipment.map((eq) => {
+      const seedEq = seedMap.get(eq.code);
+      if (!seedEq) {
+        return {
+          ...eq,
+          remark: eq.remark === 'FCC01 每月內檢項目' ? '每月內部核查項目' : eq.remark,
+          certFile: eq.certFile ? eq.certFile.replace(/^FQS39\s+/i, '') : eq.certFile,
+        };
+      }
+      const userCerts = (eq.calCerts || []).filter((c) => !c.id.startsWith('cert-srv-'));
+      const hasUserCert = userCerts.length > 0;
+      const mergedEqCerts = [...userCerts, ...(seedEq.calCerts || [])];
+
+      const currTags =
+        eq.testTags || (eq.tests || '').split('+').map((s) => s.trim()).filter(Boolean);
+      const currTestsNorm = currTags.join(' + ');
+      const useSeedTags = !eq.updatedAt || (legacySeedTests[eq.code] || []).includes(currTestsNorm);
+      const mergedTags = useSeedTags
+        ? seedEq.testTags || seedEq.tests.split('+').map((s) => s.trim()).filter(Boolean)
+        : currTags;
+      const mergedTestsStr = useSeedTags ? seedEq.tests : currTestsNorm || seedEq.tests;
+
+      const activeLoan = loansList.find(
+        (l) => l.equipmentCode === eq.code && !l.returnedAt
+      );
+      const wasReturned =
+        !!eq.currentLoan?.loanId &&
+        loansList.some((l) => l.id === eq.currentLoan?.loanId && !!l.returnedAt);
+      const resolvedLoan = activeLoan
+        ? {
+            loanId: activeLoan.id,
+            borrowerName: activeLoan.borrowerName,
+            borrowerStaffId: activeLoan.borrowerStaffId,
+            jobNo: activeLoan.jobNo,
+            siteLocation: activeLoan.siteLocation,
+            checkoutAt: activeLoan.checkoutAt,
+            expectedReturn: activeLoan.expectedReturn,
+            remark: activeLoan.remark,
+          }
+        : wasReturned
+          ? null
+          : eq.currentLoan ?? seedEq.currentLoan ?? null;
+      const resolvedLoc = resolvedLoan
+        ? resolvedLoan.siteLocation
+        : wasReturned
+          ? eq.store || seedEq.store || 'Office'
+          : eq.loc || seedEq.loc;
+      const cleanedRemark =
+        eq.remark === 'FCC01 每月內檢項目' ? '每月內部核查項目' : eq.remark || '';
+
+      return {
+        ...seedEq,
+        ...eq,
+        name: seedEq.name,
+        model: seedEq.model,
+        serial: seedEq.serial,
+        maker: seedEq.maker,
+        req: seedEq.req,
+        inUse: seedEq.inUse,
+        monthlyCheck: seedEq.monthlyCheck,
+        last: hasUserCert ? eq.last : seedEq.last,
+        due: hasUserCert ? eq.due : seedEq.due,
+        certDue: hasUserCert ? eq.certDue : seedEq.certDue,
+        certFile: hasUserCert
+          ? eq.certFile
+            ? eq.certFile.replace(/^FQS39\s+/i, '')
+            : seedEq.certFile
+          : seedEq.certFile,
+        certUrl: hasUserCert ? eq.certUrl || seedEq.certUrl : seedEq.certUrl,
+        remark: seedEq.remark || cleanedRemark,
+        tests: mergedTestsStr,
+        testTags: mergedTags,
+        calCerts: mergedEqCerts,
+        currentLoan: resolvedLoan,
+        loc: resolvedLoc,
+      };
+    }),
+    ...seedEquipment.filter((s) => !eqCodes.has(s.code)),
+  ];
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { lang, tx } = usePrefs();
   const [user, setUser] = useState<UserAccount | null>(() => {
@@ -882,72 +985,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return /\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(hay);
           };
 
-          const seedEquipment = buildInitialEquipment(mergedLoans);
           const existingEquipment: EquipmentItem[] = Array.isArray(parsed.equipment) ? parsed.equipment : [];
-          const eqCodes = new Set(existingEquipment.map((eq) => eq.code));
-          const mergedEquipment = [
-            ...existingEquipment.map((eq) => {
-              const seedEq = seedEquipment.find((s) => s.code === eq.code);
-              if (!seedEq) return eq;
-              const seedCertMap = new Map((seedEq.calCerts || []).map((sc) => [sc.id, sc]));
-              const existingCertIds = new Set((eq.calCerts || []).map((c) => c.id));
-              const mergedEqCerts = [
-                ...(eq.calCerts || []).map((c) =>
-                  c.id.startsWith('cert-srv-') ? seedCertMap.get(c.id) || c : c
-                ),
-                ...(seedEq.calCerts || []).filter((sc) => !existingCertIds.has(sc.id)),
-              ];
-              const seedTags =
-                seedEq.testTags || seedEq.tests.split('+').map((s) => s.trim()).filter(Boolean);
-              const currTags =
-                eq.testTags || (eq.tests || '').split('+').map((s) => s.trim()).filter(Boolean);
-              const mergedTags = eq.updatedAt
-                ? Array.from(new Set([...seedTags, ...currTags]))
-                : seedTags;
-              const mergedTestsStr = mergedTags.join(' + ') || seedEq.tests || eq.tests;
-              const activeLoan = mergedLoans.find(
-                (l) => l.equipmentCode === eq.code && !l.returnedAt
-              );
-              const wasReturned =
-                !!eq.currentLoan?.loanId &&
-                mergedLoans.some((l) => l.id === eq.currentLoan?.loanId && !!l.returnedAt);
-              const resolvedLoan = activeLoan
-                ? {
-                    loanId: activeLoan.id,
-                    borrowerName: activeLoan.borrowerName,
-                    borrowerStaffId: activeLoan.borrowerStaffId,
-                    jobNo: activeLoan.jobNo,
-                    siteLocation: activeLoan.siteLocation,
-                    checkoutAt: activeLoan.checkoutAt,
-                    expectedReturn: activeLoan.expectedReturn,
-                    remark: activeLoan.remark,
-                  }
-                : wasReturned
-                  ? null
-                  : eq.currentLoan ?? seedEq.currentLoan ?? null;
-              const resolvedLoc = resolvedLoan
-                ? resolvedLoan.siteLocation
-                : wasReturned
-                  ? eq.store || seedEq.store || 'Office'
-                  : eq.loc || seedEq.loc;
-              const cleanedRemark =
-                eq.remark === 'FCC01 每月內檢項目'
-                  ? '每月內部核查項目'
-                  : eq.remark || seedEq.remark || '';
-              return {
-                ...seedEq,
-                ...eq,
-                certFile: seedEq.certFile || eq.certFile,
-                remark: cleanedRemark,
-                tests: mergedTestsStr,
-                testTags: mergedTags,
-                calCerts: mergedEqCerts,
-                currentLoan: resolvedLoan,
-                loc: resolvedLoc,
-              };
-            }),
-            ...seedEquipment.filter((s) => !eqCodes.has(s.code)),
-          ];
+          const mergedEquipment = reconcileEquipmentWithSeed(existingEquipment, mergedLoans);
 
           const seedTests = buildInitialTests();
           const existingTests: TestMethodItem[] = Array.isArray(parsed.tests) ? parsed.tests : [];
@@ -1031,11 +1070,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const sanitizeCloudState = (s: ReturnType<typeof createFreshState>): ReturnType<typeof createFreshState> => ({
     ...s,
-    equipment: (s.equipment || []).map((eq) => ({
-      ...eq,
-      remark: eq.remark === 'FCC01 每月內檢項目' ? '每月內部核查項目' : eq.remark,
-      certFile: eq.certFile ? eq.certFile.replace(/^FQS39\s+/i, '') : eq.certFile,
-    })),
+    equipment: reconcileEquipmentWithSeed(s.equipment || [], s.loans || []),
     tests: (s.tests || []).map((t) => ({
       ...t,
       muTemplateUrl: undefined,

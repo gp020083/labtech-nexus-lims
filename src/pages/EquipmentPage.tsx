@@ -98,6 +98,18 @@ export const EquipmentPage: React.FC<{
     [calForecast.items]
   );
 
+  const isUnrenewedExtCal = (eq: EquipmentItem): boolean => {
+    const rawDue = (eq.certDue || eq.due || '').trim();
+    const validIso = /^\d{4}-\d{2}-\d{2}/.test(rawDue);
+    return !validIso && (eq.req || '').trim().toUpperCase().startsWith('E');
+  };
+
+  const getVisibleEqRemark = (eq: EquipmentItem): string => {
+    const r = (eq.remark || '').trim();
+    if (!r || r === '每月內部核查項目' || r === 'Monthly In-house Check' || r === 'FCC01 每月內檢項目') return '';
+    return r;
+  };
+
   const counts = useMemo(() => {
     const loaned = inUseList.filter((e) => !!e.currentLoan).length;
     const overdueLoan = inUseList.filter((e) => getLoanOverdueStatus(e).isOverdue).length;
@@ -107,6 +119,7 @@ export const EquipmentPage: React.FC<{
     let due90Cal = 0;
     let validCal = 0;
     for (const eq of inUseList) {
+      if (isUnrenewedExtCal(eq)) continue;
       const fc = forecastByCode.get(eq.code);
       const d = fc ? fc.daysLeft : 999;
       if (d < 0) overdueCal += 1;
@@ -146,7 +159,7 @@ export const EquipmentPage: React.FC<{
         if (selectedBatchDate) {
           if (!isExt || dueIso !== selectedBatchDate) return false;
         } else {
-          if (calFilter === 'valid' && daysLeft <= 90) return false;
+          if (calFilter === 'valid' && (daysLeft <= 90 || isUnrenewedExtCal(e))) return false;
           if (calFilter === 'due_90' && (daysLeft < 0 || daysLeft > 90)) return false;
           if (calFilter === 'overdue' && daysLeft >= 0) return false;
           if (calFilter === 'monthly' && !e.monthlyCheck) return false;
@@ -160,7 +173,7 @@ export const EquipmentPage: React.FC<{
       const tags = e.testTags || e.tests.split('+').map((s) => s.trim()).filter(Boolean);
       if (tagFilter !== 'ALL' && !tags.includes(tagFilter)) return false;
       if (!q) return true;
-      const hay = `${e.code} ${e.name} ${e.maker} ${e.model} ${e.serial} ${e.loc} ${e.certFile || ''} ${e.currentLoan?.siteLocation || ''} ${e.currentLoan?.borrowerName || ''}`.toLowerCase();
+      const hay = `${e.code} ${e.name} ${e.maker} ${e.model} ${e.serial} ${e.loc} ${e.remark || ''} ${e.certFile || ''} ${e.currentLoan?.siteLocation || ''} ${e.currentLoan?.borrowerName || ''}`.toLowerCase();
       return hay.includes(q);
     });
   }, [inUseList, activeSub, loanFilter, calFilter, selectedBatchDate, tagFilter, query, forecastByCode]);
@@ -210,6 +223,14 @@ export const EquipmentPage: React.FC<{
         dateText: validIso,
         badgeText: tx('有效', 'Valid'),
         badgeCls: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+      };
+    }
+
+    if ((eq.req || '').trim().toUpperCase().startsWith('E')) {
+      return {
+        dateText: 'NA',
+        badgeText: tx('待續外校', 'Pending Cal'),
+        badgeCls: 'border-amber-200 bg-amber-50 text-amber-800',
       };
     }
 
@@ -479,8 +500,15 @@ export const EquipmentPage: React.FC<{
                               {eq.code}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 font-bold text-slate-900 max-w-[260px] truncate">
-                            {eq.name}
+                          <td className="px-4 py-3.5 max-w-[260px]">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-slate-900 truncate">{eq.name}</span>
+                              {getVisibleEqRemark(eq) && (
+                                <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
+                                  {getVisibleEqRemark(eq)}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3.5 whitespace-nowrap">
                             <div className="flex flex-wrap items-center gap-1">
@@ -716,7 +744,14 @@ export const EquipmentPage: React.FC<{
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="text-sm font-bold text-slate-900 truncate">{eq.name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-bold text-slate-900 truncate">{eq.name}</span>
+                        {getVisibleEqRemark(eq) && (
+                          <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
+                            {getVisibleEqRemark(eq)}
+                          </span>
+                        )}
+                      </div>
                       <div className="flex flex-wrap items-center gap-1">
                         {tags.map((tg) => (
                           <span
@@ -792,7 +827,14 @@ export const EquipmentPage: React.FC<{
 
                         {/* 2. 儀器名稱 (Clean single-line; Maker / Model / S/N shown in Detail Drawer) */}
                         <td className="px-4 py-3.5 max-w-[320px]">
-                          <div className="font-bold text-slate-900 truncate">{eq.name}</div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-slate-900 truncate">{eq.name}</span>
+                            {getVisibleEqRemark(eq) && (
+                              <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
+                                {getVisibleEqRemark(eq)}
+                              </span>
+                            )}
+                          </div>
                         </td>
 
                         {/* 3. 適用測試 */}

@@ -79,6 +79,18 @@ export const MobileEquipmentView: React.FC = () => {
     [calForecast.items]
   );
 
+  const isUnrenewedExtCal = (eq: EquipmentItem): boolean => {
+    const rawDue = (eq.certDue || eq.due || '').trim();
+    const validIso = /^\d{4}-\d{2}-\d{2}/.test(rawDue);
+    return !validIso && (eq.req || '').trim().toUpperCase().startsWith('E');
+  };
+
+  const getVisibleEqRemark = (eq: EquipmentItem): string => {
+    const r = (eq.remark || '').trim();
+    if (!r || r === '每月內部核查項目' || r === 'Monthly In-house Check' || r === 'FCC01 每月內檢項目') return '';
+    return r;
+  };
+
   const counts = useMemo(() => {
     const loaned = inUseList.filter((e) => !!e.currentLoan).length;
     const available = inUseList.length - loaned;
@@ -88,6 +100,7 @@ export const MobileEquipmentView: React.FC = () => {
     let due90Cal = 0;
     let validCal = 0;
     for (const eq of inUseList) {
+      if (isUnrenewedExtCal(eq)) continue;
       const fc = forecastByCode.get(eq.code);
       const d = fc ? fc.daysLeft : 999;
       if (d < 0) overdueCal += 1;
@@ -121,7 +134,7 @@ export const MobileEquipmentView: React.FC = () => {
         if (loanPill === 'cal_alert' && daysLeft > 90) return false;
         if (loanPill === 'overdue' && !ov.isOverdue) return false;
       } else {
-        if (calPill === 'valid' && daysLeft <= 90) return false;
+        if (calPill === 'valid' && (daysLeft <= 90 || isUnrenewedExtCal(e))) return false;
         if (calPill === 'due_90' && (daysLeft < 0 || daysLeft > 90)) return false;
         if (calPill === 'overdue' && daysLeft >= 0) return false;
         if (calPill === 'monthly' && !e.monthlyCheck) return false;
@@ -132,7 +145,7 @@ export const MobileEquipmentView: React.FC = () => {
         if (!tags.includes(tagFilter)) return false;
       }
       if (!q) return true;
-      return `${e.code} ${e.name} ${e.maker} ${e.model} ${e.serial} ${e.loc} ${e.currentLoan?.borrowerName || ''} ${e.currentLoan?.siteLocation || ''}`
+      return `${e.code} ${e.name} ${e.maker} ${e.model} ${e.serial} ${e.loc} ${e.remark || ''} ${e.currentLoan?.borrowerName || ''} ${e.currentLoan?.siteLocation || ''}`
         .toLowerCase()
         .includes(q);
     });
@@ -175,6 +188,14 @@ export const MobileEquipmentView: React.FC = () => {
         dateText: validIso,
         badgeText: tx('有效', 'Valid'),
         badgeCls: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+      };
+    }
+
+    if ((eq.req || '').trim().toUpperCase().startsWith('E')) {
+      return {
+        dateText: 'NA',
+        badgeText: tx('待續外校', 'Pending Cal'),
+        badgeCls: 'border-amber-200 bg-amber-50 text-amber-800',
       };
     }
 
@@ -484,7 +505,14 @@ export const MobileEquipmentView: React.FC = () => {
 
                   {/* Middle Row: Clean Name + Compact Test Tags */}
                   <div className="space-y-1.5 min-w-0">
-                    <div className="text-sm font-extrabold text-slate-900 leading-snug break-words">{eq.name}</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-extrabold text-slate-900 leading-snug break-words">{eq.name}</span>
+                      {getVisibleEqRemark(eq) && (
+                        <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 whitespace-nowrap">
+                          {getVisibleEqRemark(eq)}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex flex-wrap items-center gap-1">
                       {tags.map((tg) => (
                         <span

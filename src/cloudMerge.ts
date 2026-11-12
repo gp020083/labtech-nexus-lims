@@ -135,7 +135,7 @@ export function mergeUnsyncedLocalIntoRemote(
   }
   const loans = Array.from(loanMap.values()).sort((a, b) => b.checkoutAt.localeCompare(a.checkoutAt));
 
-  // 2. Merge Equipment by Code, unioning calCerts, propagating LT-TD-01 / seed testTags, and respecting updatedAt
+  // 2. Merge Equipment by Code, unioning calCerts, propagating seed metadata updates, and respecting updatedAt
   const eqMap = new Map<string, EquipmentItem>();
   for (const rEq of remote.equipment || []) eqMap.set(rEq.code, rEq);
   for (const lEq of local.equipment || []) {
@@ -144,40 +144,58 @@ export function mergeUnsyncedLocalIntoRemote(
       eqMap.set(lEq.code, lEq);
       hasLocalAdditions = true;
     } else {
-      const certsMerge = mergeById<CalCertAttachment>(rEq.calCerts, lEq.calCerts);
-      if (certsMerge.added) hasLocalAdditions = true;
-      const localNewer = isNewer(lEq.updatedAt, rEq.updatedAt);
-      const base = localNewer ? { ...rEq, ...lEq } : rEq;
-      if (localNewer) hasLocalAdditions = true;
-
-      const rTags = parseEqTags(rEq);
-      const lTags = parseEqTags(lEq);
-      let resolvedTags = parseEqTags(base);
-      let resolvedTests = base.tests;
-
-      if (lEq.code === 'LT-TD-01') {
-        const remoteMissingStopwatchTags =
-          (lTags.includes('SO') && !rTags.includes('SO')) ||
-          (lTags.includes('BL') && !rTags.includes('BL'));
-        const localMissingStopwatchTags =
-          (rTags.includes('SO') && !lTags.includes('SO')) ||
-          (rTags.includes('BL') && !lTags.includes('BL'));
-        if (remoteMissingStopwatchTags || localMissingStopwatchTags) {
-          resolvedTags = Array.from(
-            new Set(remoteMissingStopwatchTags ? [...lTags, ...rTags] : [...rTags, ...lTags])
-          );
-          resolvedTests = resolvedTags.join(' + ');
-          if (remoteMissingStopwatchTags) hasLocalAdditions = true;
+      const localSrvMap = new Map(
+        (lEq.calCerts || []).filter((c) => c.id.startsWith('cert-srv-')).map((c) => [c.id, c])
+      );
+      let srvCertUpdated = false;
+      const upgradedRemoteCerts = (rEq.calCerts || []).map((rc) => {
+        const ls = localSrvMap.get(rc.id);
+        if (
+          ls &&
+          (ls.dataUrl !== rc.dataUrl || ls.fileName !== rc.fileName || ls.dueDate !== rc.dueDate)
+        ) {
+          srvCertUpdated = true;
+          return ls;
         }
-      } else if (!localNewer && !rEq.updatedAt && lTags.some((t) => !rTags.includes(t))) {
-        resolvedTags = Array.from(new Set([...lTags, ...rTags]));
-        resolvedTests = resolvedTags.join(' + ');
-        hasLocalAdditions = true;
-      }
+        return rc;
+      });
+      const certsMerge = mergeById<CalCertAttachment>(upgradedRemoteCerts, lEq.calCerts);
+      if (certsMerge.added || srvCertUpdated) hasLocalAdditions = true;
+
+      const localNewer = isNewer(lEq.updatedAt, rEq.updatedAt);
+      const seedFieldsChanged =
+        !rEq.updatedAt &&
+        !localNewer &&
+        (lEq.name !== rEq.name ||
+          lEq.model !== rEq.model ||
+          lEq.serial !== rEq.serial ||
+          lEq.maker !== rEq.maker ||
+          lEq.req !== rEq.req ||
+          lEq.last !== rEq.last ||
+          lEq.due !== rEq.due ||
+          lEq.certDue !== rEq.certDue ||
+          lEq.certFile !== rEq.certFile ||
+          lEq.certUrl !== rEq.certUrl ||
+          lEq.tests !== rEq.tests ||
+          (lEq.remark || '') !== (rEq.remark || ''));
+
+      const base = localNewer
+        ? { ...rEq, ...lEq }
+        : seedFieldsChanged
+        ? {
+            ...rEq,
+            ...lEq,
+            currentLoan: rEq.currentLoan,
+            loc: rEq.currentLoan ? rEq.loc : lEq.loc,
+          }
+        : rEq;
+      if (localNewer || seedFieldsChanged) hasLocalAdditions = true;
+
+      const resolvedTags = parseEqTags(base);
 
       eqMap.set(lEq.code, {
         ...base,
-        tests: resolvedTests,
+        tests: base.tests,
         testTags: resolvedTags.length > 0 ? resolvedTags : base.testTags,
         calCerts: certsMerge.list.length > 0 ? certsMerge.list : base.calCerts,
       });

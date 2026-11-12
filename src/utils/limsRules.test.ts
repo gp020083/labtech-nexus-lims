@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getHkTodayIso } from '../utils';
+import { getHkTodayIso, getEquipmentCalStatus } from '../utils';
 import {
   getLoanOverdueStatus,
   evaluateCheckoutCompliance,
@@ -11,6 +11,8 @@ import {
   computePointLoadTrimmedMean,
 } from './limsRules';
 import { mergeUnsyncedLocalIntoRemote, AppPersistedState } from '../cloudMerge';
+import { buildRealEquipment } from '../data/realEquipmentSeed';
+import { localizeEquipment } from '../data/enTranslations';
 import {
   inferFileTargetFromName,
   formatFileSize,
@@ -1357,4 +1359,112 @@ test('Post-Audit: strict stpCode equipment filtering, blank placeholder hygiene,
   });
   assert.ok(poExcel.xmlContent.includes('Axial Core'));
 });
+
+test('buildRealEquipment aligns all 51 active instruments with 2026-10-12 Inventory Excel & verified Cal Certs', () => {
+  const eqs = buildRealEquipment([]);
+  assert.equal(eqs.length, 51);
+  const byCode = new Map(eqs.map((e) => [e.code, e]));
+
+  // 1. LT-PL-01 ~ LT-PL-04 individual ETS CSA60832~60835 dimensional certs (Due 2027-02-01)
+  for (const idx of ['01', '02', '03', '04']) {
+    const pl = byCode.get(`LT-PL-${idx}`)!;
+    assert.ok(pl, `Missing LT-PL-${idx}`);
+    assert.equal(pl.name, 'Conical Platens');
+    assert.equal(pl.model, 'NA');
+    assert.equal(pl.serial, 'NA');
+    assert.equal(pl.maker, 'NA');
+    assert.equal(pl.tests, 'PO');
+    assert.equal(pl.req, 'E');
+    assert.equal(pl.last, '2026-02-02');
+    assert.equal(pl.due, '2027-02-01');
+    assert.equal(pl.certDue, '2027-02-01');
+    assert.equal(pl.certUrl, `/server-docs/calcerts/CalCert_Conical_Platen_LT-PL-${idx}_270201.pdf`);
+  }
+
+  // 2. LT-GMC-04 ~ LT-GMC-06: req = 'E' with due = 'NA' must be flagged Pending Ext. Cal and blocked from checkout
+  for (const idx of ['04', '05', '06']) {
+    const gmc = byCode.get(`LT-GMC-${idx}`)!;
+    assert.ok(gmc, `Missing LT-GMC-${idx}`);
+    assert.equal(gmc.name, 'Glass Measuring Cylinder');
+    assert.equal(gmc.model, '1000ml');
+    assert.equal(gmc.serial, 'NA');
+    assert.equal(gmc.maker, 'Pyrex');
+    assert.equal(gmc.tests, 'BL');
+    assert.equal(gmc.req, 'E');
+    assert.equal(gmc.last, '2025-01-03');
+    assert.equal(gmc.due, 'NA');
+    assert.equal(gmc.certUrl, undefined);
+
+    const calZh = getEquipmentCalStatus(gmc, '2026-11-12', 'zh');
+    const calEn = getEquipmentCalStatus(gmc, '2026-11-12', 'en');
+    assert.equal(calZh.kind, 'bad');
+    assert.equal(calZh.label, '待續外校');
+    assert.equal(calZh.canUseInTest, false);
+    assert.equal(calEn.label, 'Pending Ext. Cal');
+
+    const comp = evaluateCheckoutCompliance(gmc, '2026-11-20', '2026-11-12');
+    assert.equal(comp.level, 'blocked');
+    assert.equal(comp.requiresOverride, true);
+    assert.ok(comp.titleEn.includes('Pending External Calibration'));
+  }
+
+  // 3. LT-FC-01 & LT-MM-01 genuine newer server certs + Excel metadata
+  const fc01 = byCode.get('LT-FC-01')!;
+  assert.equal(fc01.model, 'NA');
+  assert.equal(fc01.maker, 'NA');
+  assert.equal(fc01.last, '2026-05-12');
+  assert.equal(fc01.due, '2027-05-11');
+  assert.equal(fc01.certDue, '2027-05-11');
+
+  const mm01 = byCode.get('LT-MM-01')!;
+  assert.equal(mm01.name, 'Thermometer (Max & Min)');
+  assert.equal(mm01.model, 'NA');
+  assert.equal(mm01.maker, 'NA');
+  assert.equal(mm01.tests, 'BL + FC');
+  assert.equal(mm01.last, '2026-05-14');
+  assert.equal(mm01.due, '2027-05-13');
+  assert.equal(mm01.certDue, '2027-05-13');
+
+  // 4. LT-KM-04 remark preservation & EN localization
+  const km04 = byCode.get('LT-KM-04')!;
+  assert.equal(km04.remark, 'in 歐美大地倉');
+  assert.equal(localizeEquipment(km04, 'en').remark, 'in Earth Products Warehouse');
+
+  // 5. Key Excel model, maker, serial & Test Type spot-checks
+  assert.equal(byCode.get('LT-DE-01')!.model, 'H20DB-37-SS-12ABC-28V/V-SM16');
+  assert.equal(byCode.get('LT-TD-01')!.tests, 'FC');
+  assert.deepEqual(byCode.get('LT-TD-01')!.testTags, ['FC']);
+  assert.equal(byCode.get('LT-LC-01')!.tests, 'PO');
+  assert.equal(byCode.get('LT-DC-01')!.tests, 'KD');
+  assert.equal(byCode.get('LT-CP-01')!.tests, 'KD + SO');
+  assert.equal(byCode.get('LT-CP-01')!.last, 'N/A');
+  assert.equal(byCode.get('LT-CP-01')!.due, 'N/A');
+  assert.equal(byCode.get('LT-TM-02')!.model, '0-900');
+  assert.equal(byCode.get('LT-TM-02')!.tests, 'KD + BL + FC');
+
+  // 6. Cloud merge must upgrade untouched stale remote seed equipment without resurrecting SO/BL onto LT-TD-01
+  const td01Fresh = byCode.get('LT-TD-01')!;
+  const pl01Fresh = byCode.get('LT-PL-01')!;
+  const staleRemote: AppPersistedState = {
+    jobs: [],
+    loans: [],
+    equipment: [
+      { ...td01Fresh, tests: 'FC + SO + BL', testTags: ['FC', 'SO', 'BL'] },
+      { ...pl01Fresh, due: '2027-02-05', certDue: '2027-02-05', certUrl: '/server-docs/calcerts/CalCert_Point_Load_Tester_LT-PO-02_270205.pdf' },
+    ],
+    tests: [],
+    events: [],
+    pinnedStps: [],
+  };
+  const freshLocal: AppPersistedState = {
+    ...staleRemote,
+    equipment: [td01Fresh, pl01Fresh],
+  };
+  const { merged, hasLocalAdditions } = mergeUnsyncedLocalIntoRemote(freshLocal, staleRemote);
+  assert.equal(hasLocalAdditions, true);
+  assert.equal(merged.equipment.find((e) => e.code === 'LT-TD-01')?.tests, 'FC');
+  assert.deepEqual(merged.equipment.find((e) => e.code === 'LT-TD-01')?.testTags, ['FC']);
+  assert.equal(merged.equipment.find((e) => e.code === 'LT-PL-01')?.due, '2027-02-01');
+});
+
 
