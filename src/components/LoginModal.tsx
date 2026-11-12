@@ -253,7 +253,7 @@ export const LoginScreen: React.FC = () => {
                   <datalist id="company-ms-accounts">
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.email}>
-                        {acc.name} {acc.zh ? `· ${acc.zh}` : ''} — {acc.title}
+                        {acc.name}{lang === 'zh' && acc.zh ? ` · ${acc.zh}` : ''} — {acc.title}
                       </option>
                     ))}
                   </datalist>
@@ -276,7 +276,7 @@ export const LoginScreen: React.FC = () => {
                     <option value="">{tx('— 從 Labtech 名單帶入公司電郵 —', '— Select from Labtech Staff Directory —')}</option>
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        {acc.zh || acc.name} · {acc.email}
+                        {lang === 'zh' ? acc.zh || acc.name : acc.name} · {acc.email}
                       </option>
                     ))}
                   </select>
@@ -315,7 +315,7 @@ export const LoginScreen: React.FC = () => {
                   >
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
-                        {acc.name} {acc.zh ? `· ${acc.zh}` : ''} — {acc.title}
+                        {acc.name}{lang === 'zh' && acc.zh ? ` · ${acc.zh}` : ''} — {acc.title}
                       </option>
                     ))}
                   </select>

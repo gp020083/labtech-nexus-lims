@@ -50,7 +50,7 @@ export const WorksheetTemplatesTable: React.FC = () => {
         title: `${t.code} — ${meta.worksheetFormCode}`,
         url: docUrl,
         fileName: pdfDownloadName(docUrl, meta.worksheetFormCode),
-        subtitle: `${meta.templateTitleZh} · ${meta.testStandard}`,
+        subtitle: `${lang === 'en' ? meta.templateTitleEn : meta.templateTitleZh} · ${meta.testStandard}`,
       });
       return;
     }
@@ -154,7 +154,7 @@ export const WorksheetTemplatesTable: React.FC = () => {
                   </td>
                   <td className="px-3 py-3.5">
                     <div className="font-extrabold text-slate-900">{meta.templateTitleEn}</div>
-                    <div className="text-[11px] text-slate-500">{meta.templateTitleZh} · {meta.testStandard}</div>
+                    <div className="text-[11px] text-slate-500">{lang === 'en' ? meta.testStandard : `${meta.templateTitleZh} · ${meta.testStandard}`}</div>
                   </td>
                   <td className="px-3 py-3.5 whitespace-nowrap">
                     <Badge tone="ok">PDF</Badge>
@@ -219,7 +219,7 @@ export const WorksheetTemplatesTable: React.FC = () => {
 
 export const FormalReportTemplatesTable: React.FC = () => {
   const { tests, jobs, openPreviewDoc } = useApp();
-  const { tx } = usePrefs();
+  const { lang, tx } = usePrefs();
   const [q, setQ] = useState('');
   const [previewStpCode, setPreviewStpCode] = useState<string | null>(null);
 
@@ -249,7 +249,7 @@ export const FormalReportTemplatesTable: React.FC = () => {
         title: `${t.code} — ${meta.formalReportFormCode}`,
         url: reportPdfUrl,
         fileName: pdfDownloadName(reportPdfUrl, `${meta.formalReportFormCode}_Report_template`),
-        subtitle: `${meta.formalReportTitleZh} · ${meta.testStandard}`,
+        subtitle: `${lang === 'en' ? meta.formalReportTitleEn : meta.formalReportTitleZh} · ${meta.testStandard}`,
       });
       return;
     }
@@ -288,7 +288,7 @@ export const FormalReportTemplatesTable: React.FC = () => {
               <Badge tone="ok">PDF</Badge>
             </div>
             <div className="font-extrabold text-slate-900">{meta.formalReportTitleEn}</div>
-            <div className="text-[11px] text-slate-500">{meta.formalReportTitleZh}</div>
+            <div className="text-[11px] text-slate-500">{lang === 'en' ? meta.testStandard : meta.formalReportTitleZh}</div>
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
@@ -348,7 +348,7 @@ export const FormalReportTemplatesTable: React.FC = () => {
                 </td>
                 <td className="px-3 py-3.5">
                   <div className="font-extrabold text-slate-900">{meta.formalReportTitleEn}</div>
-                  <div className="text-[11px] text-slate-500">{meta.formalReportTitleZh} · {meta.testStandard}</div>
+                  <div className="text-[11px] text-slate-500">{lang === 'en' ? meta.testStandard : `${meta.formalReportTitleZh} · ${meta.testStandard}`}</div>
                 </td>
                 <td className="px-3 py-3.5 whitespace-nowrap">
                   <Badge tone="ok">PDF</Badge>

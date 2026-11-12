@@ -69,7 +69,7 @@ export const CalendarEventModal: React.FC<{
     saveEvent(
       {
         type,
-        title: title.trim() || (type === 'training' ? `${tests.join('/')} 實操培訓` : site),
+        title: title.trim() || (type === 'training' ? tx(`${tests.join('/')} 實操培訓`, `${tests.join('/')} Practical Training`) : site),
         date,
         timeSlot: timeSlot.trim(),
         dateTentative: false,

@@ -4,6 +4,7 @@ import { useApp } from '../store';
 import { usePrefs } from '../prefs';
 import { resolveDocLink } from '../driveDocs';
 import { FORMAL_REPORT_PDF_URLS } from '../data/serverDocsCatalog';
+import { localizeDocType } from '../data/enTranslations';
 import { Badge } from '../components/Badge';
 import { X, Eye, Download, UploadCloud, AlertOctagon, Users } from 'lucide-react';
 
@@ -288,7 +289,7 @@ export const MobileStpSheet: React.FC = () => {
                     docTypeFilter === dt ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  {dt === 'ALL' ? tx('全部類別', 'All') : dt.replace(/\(PDF.*?\)/gi, 'PDF')}
+                  {dt === 'ALL' ? tx('全部類別', 'All') : (localizeDocType(dt, lang) || dt).replace(/\(PDF.*?\)/gi, 'PDF')}
                 </button>
               ))}
               <div className="w-2 shrink-0" aria-hidden="true" />
@@ -301,7 +302,7 @@ export const MobileStpSheet: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-bold text-slate-900">{f.fileName.replace(/\(PDF\s*\+\s*(XLSX?|DOCX?)\)/gi, 'PDF')}</div>
                   <div className="text-[10px] text-slate-500">
-                    {(f.docType || 'PDF').replace(/PDF\s*\+\s*(XLSX?|DOCX?)/gi, 'PDF')} · {(f.fileSize || 'PDF').replace(/PDF\s*\+\s*(XLSX?|DOCX?)/gi, 'PDF')}
+                    {(localizeDocType(f.docType, lang) || 'PDF').replace(/PDF\s*\+\s*(XLSX?|DOCX?)/gi, 'PDF')} · {(f.fileSize || 'PDF').replace(/PDF\s*\+\s*(XLSX?|DOCX?)/gi, 'PDF')}
                   </div>
                 </div>
                 {pdfUrl && (

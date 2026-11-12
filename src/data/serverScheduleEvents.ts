@@ -11,6 +11,7 @@ export interface ServerMasterScheduleDoc {
   serverPath: string;
   url: string;
   badge: string;
+  badgeEn: string;
 }
 
 export const SERVER_MASTER_SCHEDULES: ServerMasterScheduleDoc[] = [
@@ -25,6 +26,7 @@ export const SERVER_MASTER_SCHEDULES: ServerMasterScheduleDoc[] = [
     serverPath: '02 Training Record\\Training Schedule - 20261012.pdf',
     url: '/server-docs/schedules/Training_Schedule_20261012.pdf',
     badge: 'PDF 排程表',
+    badgeEn: 'Schedule PDF',
   },
   {
     id: 'srv-prog-261109',
@@ -37,6 +39,7 @@ export const SERVER_MASTER_SCHEDULES: ServerMasterScheduleDoc[] = [
     serverPath: '09 Programme\\9.1 Labtech Progress\\LT Progress - 20261109.pdf',
     url: '/server-docs/schedules/LT_Progress_20261109.pdf',
     badge: 'PDF 進度表',
+    badgeEn: 'Progress PDF',
   },
   {
     id: 'srv-min18-261109',
@@ -49,6 +52,7 @@ export const SERVER_MASTER_SCHEDULES: ServerMasterScheduleDoc[] = [
     serverPath: '04 Meeting\\4.1 Internal Meeting\\Minutes 18 - 20261109\\Minutes 18 - 20261109.pdf',
     url: '/server-docs/meetings/Minutes_18_20261109.pdf',
     badge: '會議記錄 PDF',
+    badgeEn: 'Minutes PDF',
   },
   {
     id: 'srv-mtg-2611-pdf',
@@ -61,6 +65,7 @@ export const SERVER_MASTER_SCHEDULES: ServerMasterScheduleDoc[] = [
     serverPath: '04 Meeting\\4.1 Internal Meeting\\Minutes 18 - 20261109\\LT Report Summary_202611.pdf',
     url: '/server-docs/meetings/LT_Report_Summary_202611.pdf',
     badge: 'PDF 月報',
+    badgeEn: 'Monthly Summary PDF',
   },
 ];
 
@@ -76,6 +81,7 @@ SERVER_MASTER_SCHEDULES.push(
     serverPath: '04 Meeting\\4.1 Internal Meeting\\Minutes 18 - 20261109\\Labtech Department_202610.pdf',
     url: '/server-docs/meetings/Labtech_Department_202610.pdf',
     badge: 'PDF 簡報',
+    badgeEn: 'Presentation PDF',
   },
   {
     id: 'srv-fqs38-pdf',
@@ -88,6 +94,7 @@ SERVER_MASTER_SCHEDULES.push(
     serverPath: '01 Quality Document\\Correspondences\\S&A Consultancy\\In\\260504\\WL1a FQS38 CALIBRATION AND VERIFICATION CHECK SCHEDULE_260520.pdf',
     url: '/server-docs/forms/FQS38_Calibration_Verification_Schedule_260520.pdf',
     badge: 'FQS38 PDF',
+    badgeEn: 'FQS38 PDF',
   },
   {
     id: 'srv-jobreg-pdf',
@@ -100,6 +107,7 @@ SERVER_MASTER_SCHEDULES.push(
     serverPath: '01 Quality Document\\LabTech Job Register.pdf',
     url: '/server-docs/schedules/LabTech_Job_Register.pdf',
     badge: 'PDF 總表',
+    badgeEn: 'Register PDF',
   }
 );
 

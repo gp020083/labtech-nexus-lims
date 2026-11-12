@@ -97,7 +97,7 @@ export const TestRecordDetailModal: React.FC<{
     }
     const nextPhotos = [...currentPhotos, ...added].slice(0, 4);
     updateCalcRecord(liveRecord.id, { sitePhotos: nextPhotos });
-    pushToast(tx('已新增現場測試相片', 'Site photo attached'), `${refNo} · ${nextPhotos.length} 張`);
+    pushToast(tx('已新增現場測試相片', 'Site photo attached'), tx(`${refNo} · ${nextPhotos.length} 張`, `${refNo} · ${nextPhotos.length} ${nextPhotos.length === 1 ? 'photo' : 'photos'}`));
   };
 
   return createPortal(

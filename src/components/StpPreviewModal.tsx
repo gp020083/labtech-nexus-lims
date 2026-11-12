@@ -62,18 +62,18 @@ export const StpPreviewModal: React.FC = () => {
     : undefined;
 
   const handleDownloadControlledStpHtml = () => {
-    const html = `<!doctype html><html lang="zh-Hant-HK"><head><meta charset="utf-8"><title>${test.stpDocCode} ${test.stpRev}</title>
+    const html = `<!doctype html><html lang="${lang === 'en' ? 'en' : 'zh-Hant-HK'}"><head><meta charset="utf-8"><title>${test.stpDocCode} ${test.stpRev}</title>
     <style>body{font-family:"Microsoft JhengHei",sans-serif;max-width:800px;margin:32px auto;padding:24px;border:3px solid #0e7f79;border-radius:12px;color:#17201f}
     .stamp{background:#e3f3ea;color:#1f7a4d;padding:8px 14px;font-weight:bold;border-radius:6px;display:inline-block;margin-bottom:16px}
     h1{margin:0 0 8px;font-size:22px}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #cbd5d4;padding:8px 12px;text-align:left;font-size:13px}
     .warn{background:#fcebec;color:#c8333a;padding:10px 14px;border-radius:6px;font-size:12px;font-weight:bold}</style></head>
-    <body><div class="stamp">✓ LABTECH 受控現行有效版本 · CONTROLLED CURRENT COPY — HOKLAS 298</div>
+    <body><div class="stamp">${tx('✓ LABTECH 受控現行有效版本 · CONTROLLED CURRENT COPY — HOKLAS 298', '✓ LABTECH CONTROLLED CURRENT COPY — HOKLAS 298')}</div>
     <h1>${test.stpDocCode} · ${test.stpRev} — ${test.name}</h1>
-    <table><tr><th>標準方法</th><td>${test.std}</td><th>生效日期</th><td>${test.stpEffectiveDate}</td></tr>
-    <tr><th>對應空白 Worksheet</th><td colspan="3">${test.worksheetCode}</td></tr></table>
-    <h3>現場操作及評審核心檢查要點：</h3><ul>${test.keyParams.map((k) => `<li>${k}</li>`).join('')}</ul>
-    <h3>指定校驗器材類別：</h3><p>${test.equipmentTypes.join('、')}</p>
-    <div class="warn">⚠️ 品質管制警告：所有舊版程序書已由系統封存作廢，現場測試及 HOKLAS 評審嚴禁使用舊版！</div>
+    <table><tr><th>${tx('標準方法', 'Standard Method')}</th><td>${test.std}</td><th>${tx('生效日期', 'Effective Date')}</th><td>${test.stpEffectiveDate}</td></tr>
+    <tr><th>${tx('對應空白 Worksheet', 'Blank Worksheet Code')}</th><td colspan="3">${test.worksheetCode}</td></tr></table>
+    <h3>${tx('現場操作及評審核心檢查要點：', 'Key Field & Audit Checkpoints:')}</h3><ul>${test.keyParams.map((k) => `<li>${k}</li>`).join('')}</ul>
+    <h3>${tx('指定校驗器材類別：', 'Required Calibrated Equipment:')}</h3><p>${test.equipmentTypes.join(lang === 'en' ? ', ' : '、')}</p>
+    <div class="warn">${tx('⚠️ 品質管制警告：所有舊版程序書已由系統封存作廢，現場測試及 HOKLAS 評審嚴禁使用舊版！', '⚠️ Quality Control Notice: All superseded revisions are archived and locked; strictly prohibited for site testing or HOKLAS audit.')}</div>
     </body></html>`;
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);

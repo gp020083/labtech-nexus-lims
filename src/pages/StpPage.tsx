@@ -293,7 +293,7 @@ export const StpPage: React.FC<{
                         <div className="text-[11px] text-slate-500">{t.std}</div>
                       </td>
                       <td className="px-3 py-3.5 max-w-xs">
-                        <div className="text-[11px] text-slate-700 line-clamp-2">{t.keyParams.slice(0, 2).join(' ； ')}</div>
+                        <div className="text-[11px] text-slate-700 line-clamp-2">{t.keyParams.slice(0, 2).join(tx(' ； ', ' ; '))}</div>
                         {pdfCount > 0 && <div className="mt-1 inline-flex items-center gap-1 rounded bg-brand-wash px-1.5 py-0.5 text-[10px] font-bold text-brand-deep"><FileText className="h-3 w-3" /> {pdfCount} PDF</div>}
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap"><Badge tone={t.acc ? 'ok' : 'warn'}>{t.acc ? 'HOKLAS' : 'Draft'}</Badge></td>
@@ -302,7 +302,7 @@ export const StpPage: React.FC<{
                           {t.stpPdfUrl ? (
                             <button
                               type="button"
-                              onClick={() => openPreviewDoc({ title: `${t.stpDocCode} (${t.stpRev}) — ${t.name}`, url: t.stpPdfUrl!, fileName: `${t.stpDocCode}.pdf`, subtitle: t.std })}
+                              onClick={() => openPreviewDoc({ title: `${t.stpDocCode} · ${t.stpRev} — ${t.name}`, url: t.stpPdfUrl!, fileName: `${t.stpDocCode}.pdf`, subtitle: t.std })}
                               title={tx('預覽受控 STP PDF', 'Preview Controlled STP PDF')}
                               className="inline-flex w-full items-center justify-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-1.5 font-extrabold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap cursor-pointer"
                             >

@@ -11,6 +11,7 @@ import {
   FORMAL_REPORT_PDF_URLS,
   ServerQualityDoc,
 } from '../../data/serverDocsCatalog';
+import { localizeDocType } from '../../data/enTranslations';
 import { HoklasReportPreview } from '../HoklasReportPreview';
 import { SharedDocUploadBox } from '../SharedDocUploadBox';
 import { CalCertUploadBox } from '../CalCertUploadBox';
@@ -327,7 +328,7 @@ const TestDetail: React.FC<{
                       title: `${test.code} — ${meta.formalReportFormCode}`,
                       url: reportPdf,
                       fileName: getPdfFileName(reportPdf, `${meta.formalReportFormCode}_Report_template`),
-                      subtitle: `${meta.formalReportTitleZh} · ${meta.testStandard}`,
+                      subtitle: `${lang === 'en' ? meta.formalReportTitleEn : meta.formalReportTitleZh} · ${meta.testStandard}`,
                     })
                 : () => setReportPreview(true)
             }
@@ -357,7 +358,7 @@ const TestDetail: React.FC<{
                       title: `${test.code} — ${meta.worksheetFormCode}`,
                       url: worksheetPdf,
                       fileName: getPdfFileName(worksheetPdf, meta.worksheetFormCode),
-                      subtitle: `${meta.templateTitleZh} · ${meta.testStandard}`,
+                      subtitle: `${lang === 'en' ? meta.templateTitleEn : meta.templateTitleZh} · ${meta.testStandard}`,
                     })
                 : undefined
             }
@@ -515,7 +516,7 @@ const TestDetail: React.FC<{
               <DocRow
                 key={f.id}
                 label={f.fileName}
-                code={`${f.docType || 'Field Record'} · ${f.fileSize} · ${f.uploadedAt}`}
+                code={`${localizeDocType(f.docType, lang) || 'Field Record'} · ${f.fileSize} · ${f.uploadedAt}`}
                 pdfUrl={f.dataUrl}
                 fileName={f.fileName}
                 onPreview={
@@ -525,7 +526,7 @@ const TestDetail: React.FC<{
                           title: f.fileName,
                           url: f.dataUrl!,
                           fileName: f.fileName,
-                          subtitle: `${f.docType || ''} · ${f.uploadedBy}`,
+                          subtitle: `${localizeDocType(f.docType, lang) || ''} · ${f.uploadedBy}`,
                         })
                     : undefined
                 }

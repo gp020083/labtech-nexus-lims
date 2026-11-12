@@ -243,7 +243,7 @@ export const CalendarPage: React.FC = () => {
                     </span>
                     {dayEvents.length > 0 && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-600 tabular-nums">
-                        {dayEvents.length} {tx('項', '')}
+                        {dayEvents.length}{lang === 'zh' ? ' 項' : ''}
                       </span>
                     )}
                   </div>
@@ -316,7 +316,7 @@ export const CalendarPage: React.FC = () => {
                   </span>
                 )}
                 <span className="text-xs font-bold text-slate-500">
-                  {tx(`共 ${selectedDayEvents.length} 項排程`, `${selectedDayEvents.length} scheduled item(s)`)}
+                  {tx(`共 ${selectedDayEvents.length} 項排程`, `${selectedDayEvents.length} scheduled ${selectedDayEvents.length === 1 ? 'item' : 'items'}`)}
                 </span>
               </div>
             </div>
@@ -392,7 +392,7 @@ export const CalendarPage: React.FC = () => {
                       </div>
                       <div className="flex items-start gap-1.5">
                         <Users className="h-3.5 w-3.5 text-violet-600 shrink-0 mt-0.5" />
-                        <span>{ev.operators.join('、') || tx('待定', 'TBD')}</span>
+                        <span>{ev.operators.join(tx('、', ', ')) || tx('待定', 'TBD')}</span>
                       </div>
                       {ev.notes && (
                         <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 text-[11px] text-slate-700">

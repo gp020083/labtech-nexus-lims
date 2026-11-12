@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
 import { SharedDocAttachment } from '../types';
+import { localizeDocType } from '../data/enTranslations';
 import { UploadCloud, FileText, Eye, FolderSync } from 'lucide-react';
 
 export const SharedDocUploadBox: React.FC<{
@@ -13,7 +14,7 @@ export const SharedDocUploadBox: React.FC<{
   onPreviewToast?: (fileName: string) => void;
 }> = ({ title, buttonLabel, docTypeOptions, docs, onUpload, onPreviewToast }) => {
   const { openPreviewDoc } = useApp();
-  const { tx } = usePrefs();
+  const { lang, tx } = usePrefs();
   const [selectedType, setSelectedType] = useState<string>('ALL');
 
   const allCategories = useMemo(() => {
@@ -37,7 +38,7 @@ export const SharedDocUploadBox: React.FC<{
     [docs, selectedType]
   );
 
-  const uploadTargetType = selectedType === 'ALL' ? (docTypeOptions[0] || '受控 STP PDF') : selectedType;
+  const uploadTargetType = selectedType === 'ALL' ? (docTypeOptions[0] || tx('受控 STP PDF', 'Controlled STP PDF')) : selectedType;
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -67,9 +68,9 @@ export const SharedDocUploadBox: React.FC<{
   return (
     <div className="rounded-xl border border-line bg-ground/70 p-3.5 space-y-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-bold text-ink">{title} ({visibleDocs.length}/{docs.length})</span>
+        <span className="font-bold text-ink">{title} · {visibleDocs.length}/{docs.length}</span>
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-deep">
-          <FolderSync className="h-3.5 w-3.5" />{tx('Google Drive 雲端同步歸檔（支援多選批次上傳）', 'Google Drive Synced Vault (Batch Multi-File Supported)')}
+          <FolderSync className="h-3.5 w-3.5" />{tx('Google Drive 雲端同步歸檔 · 支援多選批次上傳', 'Google Drive Synced Vault · Batch Multi-File Supported')}
         </span>
       </div>
 
@@ -80,16 +81,16 @@ export const SharedDocUploadBox: React.FC<{
           onChange={(e) => setSelectedType(e.target.value)}
           className="rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink outline-none focus:border-brand cursor-pointer"
         >
-          <option value="ALL">{tx(`全部文件類別 (${docs.length})`, `All Categories (${docs.length})`)}</option>
+          <option value="ALL">{tx(`全部文件類別 · ${docs.length}`, `All Categories · ${docs.length}`)}</option>
           {allCategories.map((opt) => (
             <option key={opt} value={opt}>
-              {opt} ({countByType[opt] || 0})
+              {localizeDocType(opt, lang) || opt} · {countByType[opt] || 0}
             </option>
           ))}
         </select>
         <label className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 font-bold text-white hover:bg-brand-deep cursor-pointer">
           <UploadCloud className="h-3.5 w-3.5" />
-          <span>{selectedType === 'ALL' ? buttonLabel : tx(`批次上傳「${selectedType}」`, `Batch Upload ${selectedType}`)}</span>
+          <span>{selectedType === 'ALL' ? buttonLabel : tx(`批次上傳「${selectedType}」`, `Batch Upload ${localizeDocType(selectedType, lang) || selectedType}`)}</span>
           <input
             type="file"
             multiple
@@ -110,14 +111,14 @@ export const SharedDocUploadBox: React.FC<{
           {visibleDocs.map((d) => (
             <div
               key={d.id}
-              onClick={() => d.dataUrl && openPreviewDoc({ title: d.fileName, url: d.dataUrl, fileName: d.fileName, subtitle: d.docType || d.serverPath })}
+              onClick={() => d.dataUrl && openPreviewDoc({ title: d.fileName, url: d.dataUrl, fileName: d.fileName, subtitle: localizeDocType(d.docType, lang) || d.serverPath })}
               className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-brand-wash/30 transition cursor-pointer"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 font-semibold text-ink truncate">
                   <FileText className="h-3.5 w-3.5 shrink-0 text-brand" />
                   <span className="truncate">{d.fileName}</span>
-                  {d.docType && <span className="rounded bg-brand-wash px-1.5 py-0.5 text-[10px] text-brand-deep shrink-0">{d.docType}</span>}
+                  {d.docType && <span className="rounded bg-brand-wash px-1.5 py-0.5 text-[10px] text-brand-deep shrink-0">{localizeDocType(d.docType, lang)}</span>}
                 </div>
                 <div className="text-[10px] text-ink-faint truncate">{d.fileSize} · {d.uploadedBy} · {d.serverPath}</div>
               </div>
@@ -125,7 +126,7 @@ export const SharedDocUploadBox: React.FC<{
                 <div className="shrink-0 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   <button
                     type="button"
-                    onClick={() => openPreviewDoc({ title: d.fileName, url: d.dataUrl!, fileName: d.fileName, subtitle: d.docType || d.serverPath })}
+                    onClick={() => openPreviewDoc({ title: d.fileName, url: d.dataUrl!, fileName: d.fileName, subtitle: localizeDocType(d.docType, lang) || d.serverPath })}
                     className="inline-flex items-center gap-1 rounded-md bg-brand px-2.5 py-1 font-bold text-white hover:bg-brand-deep transition cursor-pointer"
                   >
                     <Eye className="h-3 w-3" /> {tx('預覽 / 選擇下載', 'Preview / Download')}
@@ -141,7 +142,7 @@ export const SharedDocUploadBox: React.FC<{
         <div className="rounded-lg border border-dashed border-line bg-paper/60 px-3 py-3 text-[11px] text-ink-faint">
           {selectedType === 'ALL'
             ? tx('暫無已上載文件，點選上方按鈕即可上傳歸檔。', 'No uploaded files yet. Click above to attach.')
-            : tx(`目前暫無「${selectedType}」類別之文件，可點選上方按鈕直接上傳，或按「顯示全部」檢視其他附件。`, `No files under "${selectedType}" yet. Upload above or click Show All.`)}
+            : tx(`目前暫無「${selectedType}」類別之文件，可點選上方按鈕直接上傳，或按「顯示全部」檢視其他附件。`, `No files under ${localizeDocType(selectedType, lang) || selectedType} yet. Upload above or click Show All.`)}
         </div>
       )}
     </div>
