@@ -668,8 +668,8 @@ export const FlowConeCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
             <div><label className="font-bold text-slate-600">Ambient Temp</label><input value={ambientTempText} onChange={(e) => setAmbientTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" /></div>
             <div><label className="font-bold text-slate-600">Water Temp</label><input value={waterTempText} onChange={(e) => setWaterTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" /></div>
             <div><label className="font-bold text-slate-600">Date of Testing</label><input type="date" value={testDateIso} onChange={(e) => setTestDateIso(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono" /></div>
-            <div><label className="font-bold text-amber-900">Batch No. · 手動輸入</label><input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="e.g. B-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
-            <div><label className="font-bold text-amber-900">Sample ID No. · 手動輸入</label><input value={sampleId} onChange={(e) => setSampleId(e.target.value)} placeholder="e.g. FC-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
+            <div><label className="font-bold text-amber-900">Batch No. {tx('· 手動輸入', '· Manual Entry')}</label><input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="e.g. B-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
+            <div><label className="font-bold text-amber-900">Sample ID No. {tx('· 手動輸入', '· Manual Entry')}</label><input value={sampleId} onChange={(e) => setSampleId(e.target.value)} placeholder="e.g. FC-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
             <div><label className="font-bold text-slate-600">Time Water Added</label><input value={timeWaterAdded} onChange={(e) => setTimeWaterAdded(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" /></div>
             <div><label className="font-bold text-slate-600">Time Drawing Grout</label><input value={timeDrawingGrout} onChange={(e) => setTimeDrawingGrout(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" /></div>
           </div>
@@ -888,7 +888,7 @@ export const PointLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ o
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-sm font-bold"
             />
             <span className={`mt-1 block text-[10px] font-bold ${dPrimeValid ? 'text-slate-500' : 'text-rose-600'}`}>
-              {hasDPrime ? (dPrimeValid ? `De² uses D×D'` : `⚠️ D' 不可大於 D`) : tx('無貫入時留空', 'Blank if no penetration')}
+              {hasDPrime ? (dPrimeValid ? `De² uses D×D'` : tx(`⚠️ D' 不可大於 D`, `⚠️ D' cannot exceed D`)) : tx('無貫入時留空', 'Blank if no penetration')}
             </span>
           </label>
 
@@ -897,7 +897,7 @@ export const PointLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ o
               <span className="font-bold text-slate-600">{tx('壓頭至端面距 L · mm', 'Free-End L · mm')}</span>
               <input type="number" step="0.5" value={freeEndLMm} onChange={(e) => setFreeEndLMm(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-sm font-bold" />
               <span className={`mt-1 block text-[10px] font-bold ${geomOk ? 'text-emerald-700' : 'text-rose-600'}`}>
-                {geomOk ? `✓ L ≥ 0.5D · ${(0.5 * d).toFixed(1)}mm` : `⚠️ 須 L ≥ ${(0.5 * d).toFixed(1)}mm`}
+                {geomOk ? `✓ L ≥ 0.5D · ${(0.5 * d).toFixed(1)}mm` : tx(`⚠️ 須 L ≥ ${(0.5 * d).toFixed(1)}mm`, `⚠️ Req. L ≥ ${(0.5 * d).toFixed(1)}mm`)}
               </span>
             </label>
           ) : (
@@ -905,7 +905,7 @@ export const PointLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ o
               <span className="font-bold text-slate-600">{tx('岩芯直徑 W · mm', 'Core Width W · mm')}</span>
               <input type="number" step="0.1" value={wMm} onChange={(e) => setWMm(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-sm font-bold" />
               <span className={`mt-1 block text-[10px] font-bold ${geomOk ? 'text-emerald-700' : 'text-rose-600'}`}>
-                {geomOk ? `✓ D/W = ${ratioDW.toFixed(2)} · 0.33–1.0` : `⚠️ D/W ${ratioDW.toFixed(2)} 超出 0.33–1.0`}
+                {geomOk ? `✓ D/W = ${ratioDW.toFixed(2)} · 0.33–1.0` : tx(`⚠️ D/W ${ratioDW.toFixed(2)} 超出 0.33–1.0`, `⚠️ D/W ${ratioDW.toFixed(2)} outside 0.33–1.0`)}
               </span>
             </label>
           )}
@@ -920,7 +920,7 @@ export const PointLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ o
             <span className="font-bold text-slate-600">{tx('加載秒數 · s', 'Fail Time · s')}</span>
             <input type="number" value={failSec} onChange={(e) => setFailSec(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-sm font-bold" />
             <span className={`mt-1 block text-[10px] font-bold ${timeOk ? 'text-emerald-700' : 'text-rose-600'}`}>
-              {timeOk ? '✓ 10–60 s 有效' : tx('⚠️ 超出 10–60s 作廢重測', '⚠️ Invalid outside 10–60s')}
+              {timeOk ? tx('✓ 10–60 s 有效', '✓ 10–60 s Valid') : tx('⚠️ 超出 10–60s 作廢重測', '⚠️ Invalid outside 10–60s')}
             </span>
           </label>
         </div>

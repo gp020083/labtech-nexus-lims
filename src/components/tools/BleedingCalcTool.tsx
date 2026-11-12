@@ -438,10 +438,10 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
               {isMl
                 ? activeEval.v1Valid
                   ? '✓ 800 ± 10 mL · 790–810'
-                  : '⚠️ 須為 790–810 mL'
+                  : tx('⚠️ 須為 790–810 mL', '⚠️ Req. 790–810 mL')
                 : activeEval.v1Valid
                 ? '✓ FST04 100 ± 5 mm · 95–105'
-                : '⚠️ 須為 95–105 mm'}
+                : tx('⚠️ 須為 95–105 mm', '⚠️ Req. 95–105 mm')}
             </span>
           </label>
 
@@ -471,7 +471,7 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono font-bold text-slate-900"
             />
             <span className={`block text-[10px] font-bold ${ambTempOk ? 'text-emerald-700' : 'text-rose-600'}`}>
-              {ambTempOk ? '✓ Cl. 5.2 · 23 ± 2°C · 21–25°C' : '⚠️ 超出 21–25°C 規定'}
+              {ambTempOk ? '✓ Cl. 5.2 · 23 ± 2°C · 21–25°C' : tx('⚠️ 超出 21–25°C 規定', '⚠️ Outside 21–25°C limit')}
             </span>
           </label>
 
@@ -625,8 +625,8 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
             <div><label className="font-bold text-slate-600">W/C Ratio</label><input value={wcRatio} onChange={(e) => setWcRatio(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono font-bold" /></div>
             <div><label className="font-bold text-slate-600">Water Temp · °C</label><input value={waterTempText} onChange={(e) => setWaterTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono" /></div>
             <div><label className="font-bold text-slate-600">Date of Testing</label><input type="date" value={testDateIso} onChange={(e) => setTestDateIso(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono" /></div>
-            <div className="col-span-2 sm:col-span-1"><label className="font-bold text-amber-900">Batch No. · 手動輸入</label><input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="e.g. B-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
-            <div className="col-span-2"><label className="font-bold text-amber-900">Sample ID No. · 手動輸入</label><input value={sampleId} onChange={(e) => setSampleId(e.target.value)} placeholder="e.g. BL-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
+            <div className="col-span-2 sm:col-span-1"><label className="font-bold text-amber-900">Batch No. {tx('· 手動輸入', '· Manual Entry')}</label><input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} placeholder="e.g. B-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
+            <div className="col-span-2"><label className="font-bold text-amber-900">Sample ID No. {tx('· 手動輸入', '· Manual Entry')}</label><input value={sampleId} onChange={(e) => setSampleId(e.target.value)} placeholder="e.g. BL-01" className="mt-0.5 w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono font-bold" /></div>
           </div>
         </div>
       </div>

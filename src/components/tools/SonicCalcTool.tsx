@@ -320,7 +320,7 @@ export const SonicCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onVie
             <span className={`block font-mono text-[10px] font-bold ${pullingOk ? 'text-emerald-700' : 'text-rose-600'}`}>
               {pullingOk
                 ? `✓ ≥ ${minPullingSec}s · ${pullSpeedMs.toFixed(2)} m/s`
-                : `⚠️ 須 ≥ ${minPullingSec}s · LT-TD-01`}
+                : tx(`⚠️ 須 ≥ ${minPullingSec}s · LT-TD-01`, `⚠️ Req. ≥ ${minPullingSec}s · LT-TD-01`)}
             </span>
           </label>
         </div>

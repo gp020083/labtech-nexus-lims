@@ -379,7 +379,7 @@ export const MobileCalcFooter: React.FC<{
               <div className="space-y-1.5">
                 {GOV_DEPTS.map((d) => {
                   const req = spec.depts[d.id];
-                  const txt = (lang === 'en' ? req.criteriaEn : req.criteriaZh).split('\n').join(' ； ');
+                  const txt = (lang === 'en' ? req.criteriaEn : req.criteriaZh).split('\n').join(tx(' ； ', ' ; '));
                   return (
                     <div key={d.id} className="rounded-xl bg-white border border-slate-200/80 p-2 text-[11px]">
                       <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-extrabold border mr-1.5 ${d.badgeCls}`}>{d.short}</span>
@@ -534,7 +534,7 @@ export const MobileSonicCalc: React.FC = () => {
             <div>
               <span className="font-bold text-slate-700 block">{tx('秒錶實測提拉時間 · s', 'Stopwatch Pull Time · s')}</span>
               <span className={`font-mono text-[10px] font-bold ${pullingOk ? 'text-emerald-700' : 'text-rose-600'}`}>
-                {pullingOk ? `✓ ≥ ${minPullingSec} s · ≤ 0.5 m/s` : `⚠️ 最低要求 ${minPullingSec} s · LT-TD-01`}
+                {pullingOk ? `✓ ≥ ${minPullingSec} s · ≤ 0.5 m/s` : tx(`⚠️ 最低要求 ${minPullingSec} s · LT-TD-01`, `⚠️ Min req. ${minPullingSec} s · LT-TD-01`)}
               </span>
             </div>
             <input type="number" step="1" value={actualPullingSec} onChange={(e) => setActualPullingSec(e.target.value)} className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm font-bold" />
@@ -1006,10 +1006,10 @@ export const MobileKodenCalc: React.FC = () => {
  * 4. FC — Flow Cone Efflux Test (STP05-GTT-C939 Rev 2)
  * ============================================================================ */
 const MOB_FC_RANGES = [
-  { id: 'piling', label: '樁基 11–30s', min: 11, max: 30 },
-  { id: 'nail', label: 'CEDD 泥釘 15–30s', min: 15, max: 30 },
-  { id: 'bd', label: 'BD 10–30s', min: 10, max: 30 },
-  { id: 'hkha', label: 'HKHA 12–30s', min: 12, max: 30 },
+  { id: 'piling', labelZh: '樁基 11–30s', labelEn: 'Piling 11–30s', min: 11, max: 30 },
+  { id: 'nail', labelZh: 'CEDD 泥釘 15–30s', labelEn: 'CEDD Soil Nail 15–30s', min: 15, max: 30 },
+  { id: 'bd', labelZh: 'BD 10–30s', labelEn: 'BD 10–30s', min: 10, max: 30 },
+  { id: 'hkha', labelZh: 'HKHA 12–30s', labelEn: 'HKHA 12–30s', min: 12, max: 30 },
 ];
 
 export const MobileFlowConeCalc: React.FC = () => {
@@ -1099,7 +1099,7 @@ export const MobileFlowConeCalc: React.FC = () => {
                 presetId === r.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
               }`}
             >
-              {r.label}
+              {tx(r.labelZh, r.labelEn)}
             </button>
           ))}
         </div>
@@ -1283,7 +1283,7 @@ export const MobilePointLoadCalc: React.FC = () => {
             <div>
               <span className="font-bold text-slate-700 block">{tx('加載破壞時間 · 須為 10–60 秒', 'Time to Failure · Must be 10–60 s')}</span>
               <span className={`text-[10px] font-bold ${timeOk ? 'text-emerald-700' : 'text-rose-600'}`}>
-                {timeOk ? '✓ 10–60 s 合規' : tx('⚠️ 超出 10–60 s 屬無效須重測', '⚠️ Invalid outside 10–60 s')}
+                {timeOk ? tx('✓ 10–60 s 合規', '✓ 10–60 s Valid') : tx('⚠️ 超出 10–60 s 屬無效須重測', '⚠️ Invalid outside 10–60 s')}
               </span>
             </div>
             <input type="number" value={sec} onChange={(e) => setSec(e.target.value)} className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm font-bold" />

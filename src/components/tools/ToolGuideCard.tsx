@@ -311,12 +311,17 @@ export const ToolGuideCard: React.FC<{
               {tx('現場監工簽署板', 'Witness Sign-off Pad')}
               {(signatureDataUrl || sitePhotos.length > 0) && (
                 <span className="ml-0.5 rounded bg-brand px-1 text-[9px] text-white">
-                  {[signatureDataUrl ? '已簽' : '', sitePhotos.length ? `${sitePhotos.length}圖` : ''].filter(Boolean).join('+')}
+                  {[
+                    signatureDataUrl ? tx('已簽', 'Signed') : '',
+                    sitePhotos.length ? tx(`${sitePhotos.length}圖`, `${sitePhotos.length} Photo${sitePhotos.length > 1 ? 's' : ''}`) : '',
+                  ]
+                    .filter(Boolean)
+                    .join('+')}
                 </span>
               )}
             </button>
             <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold ${passStatus ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-              {passStatus ? 'PASS 合規' : 'REVIEW 需覆核'}
+              {passStatus ? tx('PASS 合規', 'PASS Compliant') : tx('REVIEW 需覆核', 'REVIEW Required')}
             </span>
           </div>
         </div>
@@ -655,7 +660,7 @@ export const ToolGuideCard: React.FC<{
                     return (
                       <div key={d.id} className="flex items-start gap-2.5 bg-slate-50/50 px-2.5 py-2">
                         <span className={`w-16 shrink-0 text-center rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${d.badgeCls}`}>{d.short}</span>
-                        <div className="text-[11px] font-semibold text-slate-800 leading-snug">{items.join(' ； ')}</div>
+                        <div className="text-[11px] font-semibold text-slate-800 leading-snug">{items.join(tx(' ； ', ' ; '))}</div>
                       </div>
                     );
                   })}

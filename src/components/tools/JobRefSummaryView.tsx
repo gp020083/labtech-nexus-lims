@@ -695,7 +695,9 @@ export const JobRefSummaryView: React.FC<{
                                     {r.sitePhotos && r.sitePhotos.length > 0 && (
                                       <>
                                         <span>·</span>
-                                        <span className="text-amber-700">照片 {r.sitePhotos.length}</span>
+                                        <span className="text-amber-700">
+                                          {tx(`照片 ${r.sitePhotos.length}`, `${r.sitePhotos.length} Photo${r.sitePhotos.length > 1 ? 's' : ''}`)}
+                                        </span>
                                       </>
                                     )}
                                   </div>

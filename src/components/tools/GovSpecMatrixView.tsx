@@ -72,8 +72,10 @@ export const GovSpecMatrixView: React.FC<{
       if (!q) return true;
       const deptsText = Object.values(item.depts)
         .map((d) => {
-          const mTxt = (d.metrics || []).map((m) => `${m.label} ${m.value}`).join(' ');
-          return `${d.clauseZh} ${d.clauseEn} ${d.criteriaZh} ${d.criteriaEn} ${d.keyLimitBadge} ${d.highlightBadge || ''} ${mTxt}`;
+          const mTxt = (d.metrics || [])
+            .map((m) => `${m.label} ${m.labelEn || ''} ${m.value} ${m.valueEn || ''}`)
+            .join(' ');
+          return `${d.clauseZh} ${d.clauseEn} ${d.criteriaZh} ${d.criteriaEn} ${d.keyLimitBadge} ${d.keyLimitBadgeEn || ''} ${d.highlightBadge || ''} ${d.highlightBadgeEn || ''} ${mTxt}`;
         })
         .join(' ');
       const hay =
@@ -83,12 +85,22 @@ export const GovSpecMatrixView: React.FC<{
   }, [testFilter, query]);
 
   const handleCopySpec = (item: GovTestSpecItem) => {
+    const isEn = lang === 'en';
+    const sep = isEn ? ' ; ' : ' ； ';
     const lines = GOV_DEPTS.map((d) => {
       const r = item.depts[d.id];
-      const flat = (lang === 'en' ? r.criteriaEn : r.criteriaZh).replace(/\n/g, ' ； ');
-      return `[${d.short}] ${lang === 'en' ? r.clauseEn : r.clauseZh} — ${flat}`;
+      const badge = isEn
+        ? r.highlightBadgeEn || r.keyLimitBadgeEn || r.highlightBadge || r.keyLimitBadge
+        : r.highlightBadge || r.keyLimitBadge;
+      const clause = isEn ? r.clauseEn : r.clauseZh;
+      const flat = (isEn ? r.criteriaEn : r.criteriaZh).replace(/\n/g, sep);
+      return `[${d.short}] ${clause} · ${badge} — ${flat}`;
     });
-    const txt = `【${item.stpCode || item.id.toUpperCase()} · ${lang === 'en' ? item.titleEn : item.titleZh} — ${item.testStd}】\n${lines.join('\n')}`;
+    const code = item.stpCode || item.id.toUpperCase();
+    const header = isEn
+      ? `[${code} · ${item.titleEn} — ${item.testStd}]`
+      : `【${code} · ${item.titleZh} — ${item.testStd}】`;
+    const txt = `${header}\n${lines.join('\n')}`;
     navigator.clipboard?.writeText(txt);
     pushToast(tx('已複製部門驗收標準', 'Copied Dept Acceptance Criteria'), `${item.stpCode || ''} · ${item.testStd}`);
   };
@@ -131,6 +143,7 @@ export const GovSpecMatrixView: React.FC<{
                 key={d.id}
                 type="button"
                 onClick={() => setDeptFilter(d.id)}
+                title={lang === 'en' ? d.fullEn : d.fullZh}
                 className={`rounded-xl border px-3 py-2 text-xs font-extrabold cursor-pointer transition ${
                   deptFilter === d.id
                     ? `${d.badgeCls} ring-2 ring-slate-900/15`
@@ -139,7 +152,7 @@ export const GovSpecMatrixView: React.FC<{
               >
                 <span>{d.short}</span>
                 <span className="hidden sm:inline ml-1 font-mono text-[10px] opacity-80">
-                  · {d.editionTag}
+                  · {lang === 'en' ? d.editionTagEn || d.editionTag : d.editionTag}
                 </span>
               </button>
             ))}
@@ -255,9 +268,18 @@ export const GovSpecMatrixView: React.FC<{
                 {activeDepts.map((d) => {
                   const req = item.depts[d.id];
                   const theme = DEPT_VISUAL_THEME[d.id];
-                  const headline = req.highlightBadge || req.keyLimitBadge;
+                  const headline =
+                    lang === 'en'
+                      ? req.highlightBadgeEn ||
+                        req.keyLimitBadgeEn ||
+                        req.highlightBadge ||
+                        req.keyLimitBadge
+                      : req.highlightBadge || req.keyLimitBadge;
                   const metrics = req.metrics || [];
                   const clauseLabel = lang === 'en' ? req.clauseEn : req.clauseZh;
+                  const criteriaLines = (lang === 'en' ? req.criteriaEn : req.criteriaZh).split(
+                    '\n'
+                  );
 
                   return (
                     <div
@@ -287,35 +309,48 @@ export const GovSpecMatrixView: React.FC<{
                           {headline}
                         </div>
 
-                        {/* Structured Key-Value Metric Rows */}
+                        {/* Structured Key-Value Metric Rows + Expandable Full Clause Criteria */}
                         {metrics.length > 0 ? (
                           <div className="space-y-1.5 pt-0.5">
                             {metrics.map((m, idx) => {
                               const chipCls = METRIC_TONE_CHIP_CLS[m.tone || 'brand'];
+                              const metricLabel = lang === 'en' ? m.labelEn || m.label : m.label;
+                              const metricValue = lang === 'en' ? m.valueEn || m.value : m.value;
                               return (
                                 <div
                                   key={idx}
                                   className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white/90 px-2.5 py-1.5"
                                 >
                                   <span className="text-[11px] font-semibold text-slate-600 leading-tight">
-                                    {m.label}
+                                    {metricLabel}
                                   </span>
                                   <span
                                     className={`shrink-0 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-black tabular-nums ${chipCls}`}
                                   >
-                                    {m.value}
+                                    {metricValue}
                                   </span>
                                 </div>
                               );
                             })}
+                            <details className="group pt-0.5">
+                              <summary className="flex items-center justify-between cursor-pointer select-none rounded-lg px-1.5 py-1 text-[10px] font-bold text-slate-500 hover:bg-white/75 hover:text-slate-800 transition list-none">
+                                <span>{tx('完整條款細則', 'Full Clause Criteria')}</span>
+                                <span className="font-mono text-[10px] transition-transform group-open:rotate-180">
+                                  ▾
+                                </span>
+                              </summary>
+                              <div className="mt-1 space-y-1 rounded-xl border border-slate-200/70 bg-white/85 px-2.5 py-2 text-[11px] font-semibold text-slate-700 leading-snug">
+                                {criteriaLines.map((line, idx) => (
+                                  <div key={idx}>{line}</div>
+                                ))}
+                              </div>
+                            </details>
                           </div>
                         ) : (
                           <div className="space-y-1 text-[11px] font-semibold text-slate-800 leading-snug">
-                            {(lang === 'en' ? req.criteriaEn : req.criteriaZh)
-                              .split('\n')
-                              .map((line, idx) => (
-                                <div key={idx}>{line}</div>
-                              ))}
+                            {criteriaLines.map((line, idx) => (
+                              <div key={idx}>{line}</div>
+                            ))}
                           </div>
                         )}
                       </div>
@@ -349,7 +384,7 @@ export const GovSpecMatrixView: React.FC<{
           <table className="w-full text-left text-xs">
             <thead className="bg-violet-50/80 text-violet-950 font-extrabold border-b border-violet-100 whitespace-nowrap">
               <tr>
-                <th className="px-3.5 py-2.5">Category</th>
+                <th className="px-3.5 py-2.5">{tx('級別 Category', 'Category')}</th>
                 <th className="px-3 py-2.5">
                   {tx('風化等級 Weathering Grade', 'Weathering Grade')}
                 </th>
@@ -368,15 +403,17 @@ export const GovSpecMatrixView: React.FC<{
                     {row.cat}
                   </td>
                   <td className="px-3 py-2.5 font-sans font-semibold text-slate-700">
-                    {row.grade}
+                    {lang === 'en' ? row.gradeEn || row.grade : row.grade}
                   </td>
                   <td className="px-3 py-2.5 font-black text-slate-900 whitespace-nowrap">
                     {row.tcr}
                   </td>
                   <td className="px-3 py-2.5 font-extrabold text-brand-deep">
-                    {row.is50}
+                    {lang === 'en' ? row.is50En || row.is50 : row.is50}
                   </td>
-                  <td className="px-3 py-2.5 text-slate-700">{row.ucs}</td>
+                  <td className="px-3 py-2.5 text-slate-700">
+                    {lang === 'en' ? row.ucsEn || row.ucs : row.ucs}
+                  </td>
                   <td className="px-3.5 py-2.5 font-black text-emerald-700 whitespace-nowrap">
                     {row.qa}
                   </td>
