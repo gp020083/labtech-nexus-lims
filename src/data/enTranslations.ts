@@ -297,14 +297,64 @@ export function localizeJob(j: JobItem, lang: 'zh' | 'en'): JobItem {
   return m ? { ...j, shortName: m.shortName, mapAddress: m.mapAddress, remark: m.remark } : j;
 }
 
+const SITE_LOCATION_EN_PAIRS: Array<[string, string]> = [
+  ['PolyU 紅磡創新樓', 'PolyU House of Innovation'],
+  ['沙嶺數據中心園區', 'Sandy Ridge Data Cluster'],
+  ['沙嶺數據園區', 'Sandy Ridge Data Cluster'],
+  ['沙嶺數據中心', 'Sandy Ridge Data Cluster'],
+  ['石硤尾／大坑西', 'Shek Kip Mei / Tai Hang Sai'],
+  ['石硤尾 / 大坑西', 'Shek Kip Mei / Tai Hang Sai'],
+  ['大坑西／石硤尾', 'Shek Kip Mei / Tai Hang Sai'],
+  ['大坑西 / 石硤尾', 'Shek Kip Mei / Tai Hang Sai'],
+  ['石硤尾', 'Shek Kip Mei'],
+  ['大坑西', 'Tai Hang Sai'],
+  ['元朗朗邊二期', 'Long Bin Phase 2, Yuen Long'],
+  ['元龍街朗邊二期', 'Long Bin Phase 2, Yuen Long'],
+  ['古洞北 29 區聯用大樓', 'Kwu Tung North Area 29 Complex'],
+  ['古洞北第 29 區綜合發展', 'Kwu Tung North Area 29 Complex'],
+  ['古洞北第29區', 'Kwu Tung North Area 29 Complex'],
+  ['古洞北 29 區', 'Kwu Tung North Area 29 Complex'],
+  ['荔枝角收押所重建', 'Lai Chi Kok Reception Centre'],
+  ['荔枝角收押所', 'Lai Chi Kok Reception Centre'],
+  ['旺角山東街 KIL11295', 'Shantung St, Mong Kok · KIL11295'],
+  ['旺角山東街', 'Shantung St, Mong Kok'],
+  ['馬頭涌盛德街 KIL11290', 'Shing Tak St, Ma Tau Chung · KIL11290'],
+  ['馬頭涌盛德街', 'Shing Tak St, Ma Tau Chung'],
+  ['建築署 207GK 投標項目', 'ASD 207GK Foundation Tender'],
+  ['建築署 207GK 地基標書', 'ASD 207GK Foundation Tender'],
+  ['樟木頭', 'Cheung Muk Tau'],
+  ['龍田村', 'Lung Tin Tsuen'],
+  ['粉嶺第 48 區', 'Fanling Area 48'],
+  ['粉嶺48區', 'Fanling Area 48'],
+  ['地盤現場', 'Project Site'],
+  ['Depot 試驗場', 'Depot Testing Yard'],
+  ['維修中 / 待檢查', 'Under Maintenance / Check'],
+];
+
+export function localizeSiteLocationText(raw: string | undefined, jobNo?: string): string {
+  if (!raw) return '';
+  let out = raw;
+  for (const [zh, en] of SITE_LOCATION_EN_PAIRS) {
+    if (out.includes(zh)) {
+      out = out.split(zh).join(en);
+    }
+  }
+  // Normalize parenthetical project/contract codes like " (DGP0104)" or "（DGP0104）" -> " · DGP0104"
+  out = out.replace(/\s*[（(]([^()（）]+)[)）]/g, ' · $1').replace(/\s*·\s*·\s*/g, ' · ').trim();
+  if (/[\u4e00-\u9fff]/.test(out) && jobNo && JOB_EN_MAP[jobNo]) {
+    return JOB_EN_MAP[jobNo].shortName;
+  }
+  return out;
+}
+
 export function localizeLoan(ln: EquipmentLoanRecord, lang: 'zh' | 'en'): EquipmentLoanRecord {
   if (lang !== 'en') return ln;
   const m = LOAN_EN_MAP[ln.id];
-  const fallbackSite = ln.siteLocation === '地盤現場' ? 'Project Site' : ln.siteLocation === 'Depot 試驗場' ? 'Depot Testing Yard' : ln.siteLocation;
-  if (!m) return { ...ln, siteLocation: fallbackSite };
+  const localizedSite = m?.siteLocation || localizeSiteLocationText(ln.siteLocation, ln.jobNo);
+  if (!m) return { ...ln, siteLocation: localizedSite };
   return {
     ...ln,
-    siteLocation: m.siteLocation || fallbackSite,
+    siteLocation: localizedSite,
     remark: m.remark || ln.remark,
     returnRemark: m.returnRemark || ln.returnRemark,
   };
@@ -316,14 +366,7 @@ export function localizeEquipment(eq: EquipmentItem, lang: 'zh' | 'en'): Equipme
   return {
     ...eq,
     req: eq.req === '12 個月校驗' ? '12-Month Cal' : eq.req,
-    loc:
-      eq.loc === '維修中 / 待檢查'
-        ? 'Under Maintenance / Check'
-        : eq.loc === 'Depot 試驗場'
-        ? 'Depot Testing Yard'
-        : eq.loc === '地盤現場'
-        ? 'Project Site'
-        : eq.loc,
+    loc: localizeSiteLocationText(eq.loc),
     remark:
       eq.remark === '每月內部核查項目' || eq.remark === 'FCC01 每月內檢項目'
         ? 'Monthly In-house Check'
@@ -333,7 +376,7 @@ export function localizeEquipment(eq: EquipmentItem, lang: 'zh' | 'en'): Equipme
           ...eq.currentLoan,
           siteLocation:
             lnMap?.siteLocation ||
-            (eq.currentLoan.siteLocation === '地盤現場' ? 'Project Site' : eq.currentLoan.siteLocation),
+            localizeSiteLocationText(eq.currentLoan.siteLocation, eq.currentLoan.jobNo),
           remark: lnMap?.remark || eq.currentLoan.remark,
         }
       : null,
