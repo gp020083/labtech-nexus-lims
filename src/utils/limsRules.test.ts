@@ -705,7 +705,7 @@ test('buildHoklasFieldWorksheetData, QR code matrix/lookup, 30/60/90d calibratio
   });
   assert.equal(dispatch.eventCount, 1);
   assert.equal(dispatch.siteTestCount, 1);
-  assert.ok(dispatch.text.includes('LT0001 (CMP-26-001)'));
+  assert.ok(dispatch.text.includes('LT0001 · CMP-26-001'));
   assert.ok(dispatch.text.includes('Shih Chak Lung, Ben'));
   assert.ok(dispatch.text.includes('LT-KM-04'));
 

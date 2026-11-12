@@ -319,13 +319,13 @@ export const GovSpecMatrixView: React.FC<{
                               return (
                                 <div
                                   key={idx}
-                                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white/90 px-2.5 py-1.5"
+                                  className="flex items-center justify-between gap-2 min-w-0 rounded-xl border border-slate-200/70 bg-white/90 px-2.5 py-1.5"
                                 >
-                                  <span className="text-[11px] font-semibold text-slate-600 leading-tight">
+                                  <span className="min-w-0 text-[11px] font-semibold text-slate-600 leading-tight">
                                     {metricLabel}
                                   </span>
                                   <span
-                                    className={`shrink-0 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-black tabular-nums ${chipCls}`}
+                                    className={`max-w-[60%] text-right leading-tight break-words rounded-lg border px-2 py-0.5 font-mono text-[11px] font-black tabular-nums ${chipCls}`}
                                   >
                                     {metricValue}
                                   </span>
