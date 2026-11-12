@@ -95,7 +95,7 @@ export function evaluateCheckoutCompliance(
       titleEn: `⚠️ Calibration Due Soon: ${cal.daysLeft ?? '?'} days left (${eq.due})`,
       detailZh: cal.mismatch
         ? `注意：清單到期日 (${eq.due}) 與最新證書 (${eq.certDue}) 月份不一致，建議先同步證書日期。`
-        : '請確保於校準到期日前完成現場測試並交還實驗室安排 FQS38 外校。',
+        : '請確保於校準到期日前完成現場測試並交還實驗室安排外送校準。',
       detailEn: cal.mismatch
         ? `Registry due date (${eq.due}) differs from latest cert (${eq.certDue}).`
         : 'Ensure site testing finishes before calibration due date.',

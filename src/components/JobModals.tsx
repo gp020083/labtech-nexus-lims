@@ -407,7 +407,7 @@ export const JobDetailDrawer: React.FC<{
                                 📋 {tx('官方英文工作紙', 'Official Worksheet')}
                               </span>
                               <span className="rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
-                                📄 {rec.worksOrderAttachment ? tx('已上載 Works Order', 'Works Order Attached') : 'FQS08 Works Order'}
+                                📄 {rec.worksOrderAttachment ? tx('已上載 Works Order', 'Works Order Attached') : tx('標準委託單', 'Standard Order Form')}
                               </span>
                               <span className="rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                                 📷 {tx(`相片 · ${rec.sitePhotos?.length || 0}`, `Photos · ${rec.sitePhotos?.length || 0}`)}

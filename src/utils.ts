@@ -66,7 +66,16 @@ export function nowTimestamp(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function downloadBlankTemplate(test: TestMethodItem) {
+function resolveActiveLang(explicitLang?: 'zh' | 'en'): 'zh' | 'en' {
+  if (explicitLang) return explicitLang;
+  try {
+    const p = JSON.parse(localStorage.getItem('labtech_ui_prefs_v1') || '{}');
+    if (p.lang === 'en' || p.lang === 'zh') return p.lang;
+  } catch {}
+  return 'zh';
+}
+
+export function downloadBlankTemplate(test: TestMethodItem, lang?: 'zh' | 'en') {
   if (test.worksheetUrl) {
     const resolved = resolveDocLink(test.worksheetUrl, test.worksheetCode);
     const a = document.createElement('a');
@@ -77,20 +86,35 @@ export function downloadBlankTemplate(test: TestMethodItem) {
     a.click();
     return;
   }
+  const en = resolveActiveLang(lang) === 'en';
   const bom = '\uFEFF';
-  const rows = [
-    ['LABTECH TESTING LTD — 受控空白現場紀錄紙 (BLANK WORKSHEET)'],
-    ['試驗項目', test.name, '代碼', test.code],
-    ['標準方法', test.std, '受控 STP 版本', `${test.stpDocCode} ${test.stpRev} (生效日期: ${test.stpEffectiveDate})`],
-    ['範本檔名', test.worksheetCode, '下載時間', nowTimestamp()],
-    [],
-    ['Job No. / 地盤簡稱:', '', '測試位置 / 樁號:', ''],
-    ['測試日期 / 時間:', '', 'Operator 姓名及簽署:', ''],
-    ['所用器材編號:', '', '', ''],
-    [],
-    ['【標準程序關鍵檢查項目】'],
-    ...test.keyParams.map((k, i) => [`Step ${i + 1}`, k, '讀數 / 確認:', '']),
-  ];
+  const rows = en
+    ? [
+        ['LABTECH TESTING LTD — CONTROLLED BLANK FIELD WORKSHEET'],
+        ['Test Item', test.name, 'Code', test.code],
+        ['Standard Method', test.std, 'Controlled STP Rev', `${test.stpDocCode} ${test.stpRev} · Eff: ${test.stpEffectiveDate}`],
+        ['Template File', test.worksheetCode, 'Downloaded At', nowTimestamp()],
+        [],
+        ['Job No. / Site Name:', '', 'Test Location / Pile Ref:', ''],
+        ['Test Date / Time:', '', 'Operator Name & Signature:', ''],
+        ['Equipment Code Used:', '', '', ''],
+        [],
+        ['Key Standard Checkpoints'],
+        ...test.keyParams.map((k, i) => [`Step ${i + 1}`, k, 'Reading / Check:', '']),
+      ]
+    : [
+        ['LABTECH TESTING LTD — 受控空白現場紀錄紙 · BLANK WORKSHEET'],
+        ['試驗項目', test.name, '代碼', test.code],
+        ['標準方法', test.std, '受控 STP 版本', `${test.stpDocCode} ${test.stpRev} · 生效日期: ${test.stpEffectiveDate}`],
+        ['範本檔名', test.worksheetCode, '下載時間', nowTimestamp()],
+        [],
+        ['Job No. / 地盤簡稱:', '', '測試位置 / 樁號:', ''],
+        ['測試日期 / 時間:', '', 'Operator 姓名及簽署:', ''],
+        ['所用器材編號:', '', '', ''],
+        [],
+        ['標準程序關鍵檢查項目'],
+        ...test.keyParams.map((k, i) => [`Step ${i + 1}`, k, '讀數 / 確認:', '']),
+      ];
   const csv = bom + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -101,19 +125,35 @@ export function downloadBlankTemplate(test: TestMethodItem) {
   URL.revokeObjectURL(url);
 }
 
-export function downloadCalcRecordCsv(rec: FieldCalcRecord, job?: JobItem) {
+export function downloadCalcRecordCsv(rec: FieldCalcRecord, job?: JobItem, lang?: 'zh' | 'en') {
+  const en = resolveActiveLang(lang) === 'en';
   const bom = '\uFEFF';
   const summaryLines = rec.summary.split('\n').map((l, idx) => [`Calculation Line ${idx + 1}`, l]);
   const rows = [
-    ['LABTECH TESTING LTD — HOKLAS 298 現場測試計算紀錄表 (FIELD TEST CALCULATION SHEET)'],
+    [
+      en
+        ? 'LABTECH TESTING LTD — HOKLAS 298 FIELD TEST CALCULATION SHEET'
+        : 'LABTECH TESTING LTD — HOKLAS 298 現場測試計算紀錄表 · FIELD TEST CALCULATION SHEET',
+    ],
     ['Record ID', rec.id, 'Test Date / Time', rec.testedAt],
-    ['Site ID (Job No.)', rec.jobNo, 'Company Project No.', job?.companyProjNo || '—'],
+    ['Site ID · Job No.', rec.jobNo, 'Company Project No.', job?.companyProjNo || '—'],
     ['Site Name', job?.shortName || '—', 'Site Address', job?.mapAddress || job?.site || '—'],
-    ['Test Code (STP)', rec.stpCode, 'Test Method', rec.title],
+    ['Test Code · STP', rec.stpCode, 'Test Method', rec.title],
     ['Pile / Sample Ref', rec.locationNote || '—', 'Operator', rec.operatorName],
-    ['Compliance Verdict', rec.pass ? 'PASS (合規)' : 'EXCEED / REVIEW (超標／需覆核)', '', ''],
+    [
+      'Compliance Verdict',
+      rec.pass
+        ? en
+          ? 'PASS Compliant'
+          : 'PASS 合規'
+        : en
+        ? 'EXCEED / REVIEW Required'
+        : 'EXCEED / REVIEW 超標／需覆核',
+      '',
+      '',
+    ],
     [],
-    ['【計算明細 Calculation Summary】'],
+    [en ? 'Calculation Summary' : '計算明細 · Calculation Summary'],
     ...summaryLines,
   ];
   const csv = bom + rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');

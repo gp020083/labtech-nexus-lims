@@ -152,20 +152,20 @@ export const EquipmentDetailDrawer: React.FC<{
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-[11px] text-indigo-900">
                     <span className="inline-flex items-center gap-1 font-bold">
                       <CheckSquare className="h-3.5 w-3.5 text-indigo-700" />
-                      {tx('屬 FCC01 每月內部核查器材 · 由儀器協調員每月檢查', 'FCC01 Monthly Internal Verification Item')}
+                      {tx('屬每月內部核查器材 · 由儀器協調員每月檢查', 'Monthly In-house Check Item · Verified monthly by Equipment Coordinator')}
                     </span>
                     <button
                       type="button"
                       onClick={() =>
                         openPreviewDoc({
-                          title: tx('FCC01 · 2026 每月內檢紀錄', 'FCC01 · 2026 Monthly Verification Check Record'),
+                          title: tx('每月內檢紀錄 · 2026', 'Monthly Check Record · 2026'),
                           url: '/server-docs/forms/FCC01_Monthly_Check_Record_2026.pdf',
-                          fileName: 'FCC01_Monthly_Check_Record_2026.pdf',
+                          fileName: 'Monthly_Check_Record_2026.pdf',
                         })
                       }
                       className="font-extrabold text-indigo-700 hover:underline cursor-pointer"
                     >
-                      {tx('預覽 2026 月檢紀錄', 'Preview 2026 FCC01')}
+                      {tx('預覽 2026 內檢紀錄', 'Preview 2026 Check Record')}
                     </button>
                   </div>
                 )}

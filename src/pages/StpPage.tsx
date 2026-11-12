@@ -147,8 +147,8 @@ export const StpPage: React.FC<{
           {([
             ['stp', tx('STP 標準程序', 'STP Procedures'), tests.length, FileText],
             ['worksheets', tx('Worksheet 範本', 'Worksheets'), tests.length, FileSpreadsheet],
-            ['order_forms', tx('FQS08 委託單', 'FQS08 Order Forms'), SERVER_QUALITY_DOCS.filter((d) => d.category === 'order_form').length, FolderOpen],
-            ['daily_records', tx('FQS09 每日紀錄', 'FQS09 Daily Records'), SERVER_QUALITY_DOCS.filter((d) => d.category === 'daily_record').length, ClipboardList],
+            ['order_forms', tx('測試委託單', 'Test Order Forms'), SERVER_QUALITY_DOCS.filter((d) => d.category === 'order_form').length, FolderOpen],
+            ['daily_records', tx('現場每日紀錄', 'Daily Site Records'), SERVER_QUALITY_DOCS.filter((d) => d.category === 'daily_record').length, ClipboardList],
             ['reports', tx('正式報告範本', 'Report Templates'), tests.length, Award],
             ['quality_forms', tx('品質及校準表', 'Quality Forms'), SERVER_QUALITY_DOCS.filter((d) => d.category !== 'order_form' && d.category !== 'daily_record').length, BookCheck],
           ] as const).map(([id, label, count, Icon]) => {
@@ -195,10 +195,10 @@ export const StpPage: React.FC<{
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {([
-                ['all', tx(`全部 STP (${tests.length})`, `All STPs (${tests.length})`)],
-                ['pinned', tx(`常用 (${pinnedStps.length})`, `Pinned (${pinnedStps.length})`)],
-                ['acc', tx(`HOKLAS (${tests.filter((t) => t.acc).length})`, `HOKLAS (${tests.filter((t) => t.acc).length})`)],
-                ['prep', tx(`Draft (${tests.filter((t) => !t.acc).length})`, `In Prep (${tests.filter((t) => !t.acc).length})`)],
+                ['all', tx(`全部 STP · ${tests.length}`, `All STPs · ${tests.length}`)],
+                ['pinned', tx(`常用 · ${pinnedStps.length}`, `Pinned · ${pinnedStps.length}`)],
+                ['acc', tx(`HOKLAS · ${tests.filter((t) => t.acc).length}`, `HOKLAS · ${tests.filter((t) => t.acc).length}`)],
+                ['prep', tx(`籌備中 · ${tests.filter((t) => !t.acc).length}`, `In Prep · ${tests.filter((t) => !t.acc).length}`)],
               ] as const).map(([k, label]) => (
                 <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer ${filter === k ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                   {label}
@@ -210,7 +210,9 @@ export const StpPage: React.FC<{
           <div className="md:hidden divide-y divide-slate-100 rounded-2xl border border-slate-200/90 bg-white shadow-xs text-xs">
             {filtered.map((t) => {
               const isPinned = pinnedStps.includes(t.code);
-              const pdfCount = t.stpFiles?.length || 0;
+              const pdfCount = (t.stpFiles || []).filter(
+                (f) => !/\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)
+              ).length;
               return (
                 <div
                   key={t.code}
@@ -223,7 +225,7 @@ export const StpPage: React.FC<{
                         <Star className="h-4 w-4" fill={isPinned ? 'currentColor' : 'none'} />
                       </button>
                       <span className="rounded-lg bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-extrabold text-white whitespace-nowrap">{t.code}</span>
-                      <span className="font-mono font-extrabold text-brand-deep truncate">{t.stpDocCode} ({t.stpRev})</span>
+                      <span className="font-mono font-extrabold text-brand-deep truncate">{t.stpDocCode} · {t.stpRev}</span>
                     </div>
                     <Badge tone={t.acc ? 'ok' : 'warn'}>{t.acc ? 'HOKLAS' : 'Draft'}</Badge>
                   </div>
@@ -233,12 +235,12 @@ export const StpPage: React.FC<{
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {t.stpPdfUrl && (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); openPreviewDoc({ title: `${t.stpDocCode} (${t.stpRev}) — ${t.name}`, url: t.stpPdfUrl!, fileName: `${t.stpDocCode}.pdf`, subtitle: t.std }); }} className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-extrabold text-emerald-800 cursor-pointer">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); openPreviewDoc({ title: `${t.stpDocCode} · ${t.stpRev} — ${t.name}`, url: t.stpPdfUrl!, fileName: `${t.stpDocCode}.pdf`, subtitle: t.std }); }} className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-extrabold text-emerald-800 cursor-pointer">
                         <Eye className="h-3.5 w-3.5" /> {tx('預覽 STP', 'Preview')}
                       </button>
                     )}
                     <button type="button" onClick={(e) => { e.stopPropagation(); setStpPreviewCode(t.code); }} className="inline-flex items-center gap-1 rounded-xl bg-brand px-3 py-1.5 font-extrabold text-white cursor-pointer">
-                      <BookOpen className="h-3.5 w-3.5" /> {tx(`詳情 / 附件 (${pdfCount})`, `Details (${pdfCount})`)}
+                      <BookOpen className="h-3.5 w-3.5" /> {tx(`詳情 / 附件 · ${pdfCount}`, `Details · ${pdfCount}`)}
                     </button>
                     <button type="button" onClick={(e) => { e.stopPropagation(); downloadBlankTemplate(t); }} className="inline-flex items-center gap-1 rounded-xl border border-brand/40 bg-brand-wash/40 px-2.5 py-1.5 font-extrabold text-brand-deep cursor-pointer">
                       <Download className="h-3.5 w-3.5" /> WS
@@ -271,7 +273,9 @@ export const StpPage: React.FC<{
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((t) => {
                   const isPinned = pinnedStps.includes(t.code);
-                  const pdfCount = t.stpFiles?.length || 0;
+                  const pdfCount = (t.stpFiles || []).filter(
+                    (f) => !/\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)
+                  ).length;
                   return (
                     <tr
                       key={t.code}

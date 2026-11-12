@@ -139,7 +139,7 @@ export const CalendarEventModal: React.FC<{
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="font-bold text-slate-600">{tx('參與人員 / 同事 Staff (FQS49 授權標示)', 'Assigned Staff (FQS49 Competence)')}</label>
+            <label className="font-bold text-slate-600">{tx('參與人員 · 授權資格標示', 'Assigned Staff · Qualification')}</label>
             <span className="text-[10px] font-semibold text-slate-400">🏅AS · ✓Op · 🎓Trainee</span>
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -173,17 +173,17 @@ export const CalendarEventModal: React.FC<{
               ) : (
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
               )}
-              {tx('HOKLAS FQS49 授權、撞期及在庫儀器檢查', 'FQS49 Competence, Conflict & Instrument Check')}
+              {tx('HOKLAS 人員資格、撞期及在庫儀器檢查', 'Personnel Qualification, Conflict & Instrument Check')}
             </span>
           </div>
 
           {type === 'site_test' && !fqsCheck.hasQualifiedLead ? (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 font-bold text-amber-900">
-              ⚠️ {tx('注意：目前所選人員均為 Trainee 或未具該測試之 FQS49 獨立操作授權，現場測試須由認可 Operator / Signatory 帶領。', 'Warning: Selected staff do not hold independent FQS49 Operator/Signatory qualification for this test.')}
+              ⚠️ {tx('注意：目前所選人員均為實習人員或未具該測試之獨立操作授權，現場測試須由認可操作員或簽署人帶領。', 'Warning: Selected staff do not hold independent Operator or Signatory qualification for this test.')}
             </div>
           ) : (
             <div className="text-emerald-800 font-semibold">
-              ✓ {tx(`已指派具 FQS49 認可資格人員（合格：${qualifiedSelectedCount} 人${traineeSelectedCount ? ` · 實習：${traineeSelectedCount} 人` : ''}）`, `FQS49 qualified personnel assigned (${qualifiedSelectedCount} qualified)`)}
+              ✓ {tx(`已指派具認可資格人員 · 合格 ${qualifiedSelectedCount} 人${traineeSelectedCount ? ` · 實習 ${traineeSelectedCount} 人` : ''}`, `Qualified personnel assigned · ${qualifiedSelectedCount} qualified${traineeSelectedCount ? ` · ${traineeSelectedCount} trainee` : ''}`)}
             </div>
           )}
 

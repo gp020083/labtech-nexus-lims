@@ -132,7 +132,7 @@ export const EquipmentCertStatusPage: React.FC<{
           bg: 'bg-emerald-950 text-white border-emerald-700',
           pill: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
           icon: ShieldCheck,
-          titleZh: 'HOKLAS 校準證書有效 (CALIBRATION VALID)',
+          titleZh: 'HOKLAS 校準證書有效 · CALIBRATION VALID',
           titleEn: 'HOKLAS CALIBRATION CERTIFICATION VALID',
         }
       : cal.kind === 'warn'
@@ -140,14 +140,14 @@ export const EquipmentCertStatusPage: React.FC<{
           bg: 'bg-amber-950 text-white border-amber-700',
           pill: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
           icon: AlertTriangle,
-          titleZh: '校準即將到期 — 請安排續校 (EXPIRING SOON)',
+          titleZh: '校準即將到期 — 請安排續校 · EXPIRING SOON',
           titleEn: 'CALIBRATION EXPIRING SOON — SCHEDULE RENEWAL',
         }
       : {
           bg: 'bg-rose-950 text-white border-rose-700',
           pill: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
           icon: XCircle,
-          titleZh: '校準證書已逾期 — 嚴禁未經特批用於現場試驗 (CALIBRATION EXPIRED)',
+          titleZh: '校準證書已逾期 — 嚴禁未經特批用於現場試驗 · CALIBRATION EXPIRED',
           titleEn: 'CALIBRATION EXPIRED — DO NOT USE WITHOUT HOKLAS OVERRIDE',
         };
 
@@ -232,7 +232,7 @@ export const EquipmentCertStatusPage: React.FC<{
                     {lang === 'en' ? statusToneConfig.titleEn : statusToneConfig.titleZh}
                   </span>
                   <span className="rounded-lg bg-white/10 px-2.5 py-1 font-mono text-[11px] font-bold text-white/90">
-                    HOKLAS Reg. No. 298 · FQS38 / FQS50
+                    HOKLAS Reg. No. 298
                   </span>
                 </div>
 
@@ -396,22 +396,22 @@ export const EquipmentCertStatusPage: React.FC<{
                     <span className="inline-flex items-center gap-1.5 font-bold">
                       <CheckSquare className="h-4 w-4 text-indigo-700" />
                       {tx(
-                        '此器材屬 FCC01 每月內部核查項目（由儀器協調員按月執行核查）',
-                        'Subject to FCC01 Monthly Internal Verification Check'
+                        '此器材屬每月內部核查項目 · 由儀器協調員按月執行核查',
+                        'Monthly In-house Check Item · Verified monthly by Equipment Coordinator'
                       )}
                     </span>
                     <button
                       type="button"
                       onClick={() =>
                         openPreviewDoc({
-                          title: tx('FCC01 (2026) 每月內檢紀錄', 'FCC01 (2026) Monthly Verification Check Record'),
+                          title: tx('每月內檢紀錄 · 2026', 'Monthly Check Record · 2026'),
                           url: '/server-docs/forms/FCC01_Monthly_Check_Record_2026.pdf',
-                          fileName: 'FCC01_Monthly_Check_Record_2026.pdf',
+                          fileName: 'Monthly_Check_Record_2026.pdf',
                         })
                       }
                       className="font-extrabold text-indigo-700 hover:underline cursor-pointer print:hidden"
                     >
-                      {tx('檢視 2026 FCC01 月檢表 ›', 'Preview 2026 FCC01 ›')}
+                      {tx('預覽 2026 內檢紀錄 ›', 'Preview 2026 Check Record ›')}
                     </button>
                   </div>
                 )}
@@ -527,7 +527,7 @@ export const EquipmentCertStatusPage: React.FC<{
                   <div className="flex items-center gap-2">
                     <History className="h-4 w-4 text-brand" />
                     <h2 className="text-sm font-extrabold text-slate-900">
-                      {tx(`FQS50 借出／交還歷史紀錄 (${itemLoans.length})`, `FQS50 Checkout / Return History (${itemLoans.length})`)}
+                      {tx(`借出／交還歷史紀錄 · ${itemLoans.length}`, `Checkout / Return History · ${itemLoans.length}`)}
                     </h2>
                   </div>
                 </div>

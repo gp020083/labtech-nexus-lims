@@ -17,25 +17,33 @@ export const SharedDocUploadBox: React.FC<{
   const { lang, tx } = usePrefs();
   const [selectedType, setSelectedType] = useState<string>('ALL');
 
+  const cleanDocs = useMemo(
+    () =>
+      docs.filter(
+        (d) => !/\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${d.docType || ''} ${d.fileName || ''} ${d.dataUrl || ''}`)
+      ),
+    [docs]
+  );
+
   const allCategories = useMemo(() => {
     const set = new Set<string>();
-    docs.forEach((d) => { if (d.docType) set.add(d.docType); });
+    cleanDocs.forEach((d) => { if (d.docType) set.add(d.docType); });
     docTypeOptions.forEach((o) => { if (o) set.add(o); });
     return Array.from(set);
-  }, [docs, docTypeOptions]);
+  }, [cleanDocs, docTypeOptions]);
 
   const countByType = useMemo(() => {
     const map: Record<string, number> = {};
-    docs.forEach((d) => {
+    cleanDocs.forEach((d) => {
       const k = d.docType || 'Attachment';
       map[k] = (map[k] || 0) + 1;
     });
     return map;
-  }, [docs]);
+  }, [cleanDocs]);
 
   const visibleDocs = useMemo(
-    () => (selectedType === 'ALL' ? docs : docs.filter((d) => d.docType === selectedType)),
-    [docs, selectedType]
+    () => (selectedType === 'ALL' ? cleanDocs : cleanDocs.filter((d) => d.docType === selectedType)),
+    [cleanDocs, selectedType]
   );
 
   const uploadTargetType = selectedType === 'ALL' ? (docTypeOptions[0] || tx('受控 STP PDF', 'Controlled STP PDF')) : selectedType;
@@ -68,7 +76,7 @@ export const SharedDocUploadBox: React.FC<{
   return (
     <div className="rounded-xl border border-line bg-ground/70 p-3.5 space-y-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-bold text-ink">{title} · {visibleDocs.length}/{docs.length}</span>
+        <span className="font-bold text-ink">{title} · {visibleDocs.length}/{cleanDocs.length}</span>
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-deep">
           <FolderSync className="h-3.5 w-3.5" />{tx('Google Drive 雲端同步歸檔 · 支援多選批次上傳', 'Google Drive Synced Vault · Batch Multi-File Supported')}
         </span>
@@ -81,7 +89,7 @@ export const SharedDocUploadBox: React.FC<{
           onChange={(e) => setSelectedType(e.target.value)}
           className="rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink outline-none focus:border-brand cursor-pointer"
         >
-          <option value="ALL">{tx(`全部文件類別 · ${docs.length}`, `All Categories · ${docs.length}`)}</option>
+          <option value="ALL">{tx(`全部文件類別 · ${cleanDocs.length}`, `All Categories · ${cleanDocs.length}`)}</option>
           {allCategories.map((opt) => (
             <option key={opt} value={opt}>
               {localizeDocType(opt, lang) || opt} · {countByType[opt] || 0}

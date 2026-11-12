@@ -130,6 +130,7 @@
 :root.dark .bg-white\/25:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 25%, transparent)}
 :root.dark .bg-white\/75:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 75%, transparent)}
 :root.dark .bg-white\/80:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 80%, transparent)}
+:root.dark .bg-white\/85:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 85%, transparent)}
 :root.dark .bg-white\/90:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 90%, transparent)}
 :root.dark .bg-white\/92:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 92%, transparent)}
 :root.dark .bg-white\/95:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 95%, transparent)}
@@ -226,6 +227,7 @@
 :root.dark .hover\:bg-violet-50:hover:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--color-violet-500) 12%, var(--d-surface))}
 :root.dark .hover\:bg-violet-50\/30:hover:not(.light-island, .light-island *){background-color:color-mix(in oklab, color-mix(in oklab, var(--color-violet-500) 12%, var(--d-surface)) 30%, transparent)}
 :root.dark .hover\:bg-white:hover:not(.light-island, .light-island *){background-color:var(--d-surface)}
+:root.dark .hover\:bg-white\/75:hover:not(.light-island, .light-island *){background-color:color-mix(in oklab, var(--d-surface) 75%, transparent)}
 :root.dark .hover\:border-amber-300:hover:not(.light-island, .light-island *){border-color:color-mix(in oklab, var(--color-amber-500) 42%, transparent)}
 :root.dark .hover\:border-indigo-300:hover:not(.light-island, .light-island *){border-color:color-mix(in oklab, var(--color-indigo-500) 42%, transparent)}
 :root.dark .hover\:border-orange-300:hover:not(.light-island, .light-island *){border-color:color-mix(in oklab, var(--color-orange-500) 42%, transparent)}
@@ -238,6 +240,7 @@
 :root.dark .hover\:text-rose-600:hover:not(.light-island, .light-island *){color:var(--color-rose-400)}
 :root.dark .hover\:text-slate-500:hover:not(.light-island, .light-island *){color:#8a96ab}
 :root.dark .hover\:text-slate-700:hover:not(.light-island, .light-island *){color:var(--d-text-2)}
+:root.dark .hover\:text-slate-800:hover:not(.light-island, .light-island *){color:var(--d-text)}
 :root.dark .hover\:text-slate-900:hover:not(.light-island, .light-island *){color:var(--d-text)}
 :root.dark .ring-slate-200:not(.light-island, .light-island *){--tw-ring-color:var(--d-line)}
 :root.dark .ring-slate-200\/80:not(.light-island, .light-island *){--tw-ring-color:color-mix(in oklab, var(--d-line) 80%, transparent)}

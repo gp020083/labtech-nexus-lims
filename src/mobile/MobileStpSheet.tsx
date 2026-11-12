@@ -54,7 +54,9 @@ export const MobileStpSheet: React.FC = () => {
 
   if (!stpPreviewCode || typeof document === 'undefined') return null;
   const test = tests.find((t) => t.code === stpPreviewCode) || tests[0];
-  const files = test.stpFiles || [];
+  const files = (test.stpFiles || []).filter(
+    (f) => !/\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)
+  );
   const docTypes = ['ALL', ...Array.from(new Set(files.map((f) => f.docType).filter(Boolean) as string[]))];
   const visibleFiles = docTypeFilter === 'ALL' ? files : files.filter((f) => f.docType === docTypeFilter);
 
@@ -63,7 +65,6 @@ export const MobileStpSheet: React.FC = () => {
   const reportPdfHref = FORMAL_REPORT_PDF_URLS[test.code];
   const orderFormPdfHref = test.orderFormUrl ? resolveDocLink(test.orderFormUrl).downloadUrl || test.orderFormUrl : undefined;
   const dailyRecordPdfHref = test.dailyRecordUrl ? resolveDocLink(test.dailyRecordUrl).downloadUrl || test.dailyRecordUrl : undefined;
-  const muPdfHref = test.muTemplateUrl ? resolveDocLink(test.muTemplateUrl).downloadUrl || test.muTemplateUrl : undefined;
 
   const handleUpload = (ev: React.ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0];
@@ -197,30 +198,31 @@ export const MobileStpSheet: React.FC = () => {
           {orderFormPdfHref && (
             <button
               type="button"
-              onClick={() => openPreviewDoc({ title: `${test.code} — FQS08`, url: orderFormPdfHref })}
+              onClick={() =>
+                openPreviewDoc({
+                  title: `${test.code} — ${tx('測試委託單', 'Test Order Form')}`,
+                  url: orderFormPdfHref,
+                  fileName: `${test.code}_Test_Order_Form.pdf`,
+                })
+              }
               className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 font-bold text-slate-700 cursor-pointer"
             >
-              {tx('預覽 FQS08 委託單', 'FQS08 Order Form')}
+              {tx('預覽委託單', 'Order Form')}
             </button>
           )}
           {dailyRecordPdfHref && (
             <button
               type="button"
-              onClick={() => openPreviewDoc({ title: `${test.code} — FQS09`, url: dailyRecordPdfHref })}
+              onClick={() =>
+                openPreviewDoc({
+                  title: `${test.code} — ${tx('現場每日紀錄', 'Daily Site Record')}`,
+                  url: dailyRecordPdfHref,
+                  fileName: `${test.code}_Daily_Site_Record.pdf`,
+                })
+              }
               className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 font-bold text-slate-700 cursor-pointer"
             >
-              {tx('預覽 FQS09 每日紀錄', 'FQS09 Daily Record')}
-            </button>
-          )}
-          {muPdfHref && (
-            <button
-              type="button"
-              onClick={() => openPreviewDoc({ title: `${test.code} — MU`, url: muPdfHref })}
-              className="col-span-2 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 font-bold text-slate-700 cursor-pointer"
-            >
-              {test.code === 'PLT'
-                ? tx('預覽 750kPa 反力架結構驗算 PDF', 'Preview 750kPa Setup Check PDF')
-                : tx('預覽 MU 測量不確定度表 PDF', 'Preview MU Uncertainty PDF')}
+              {tx('預覽每日紀錄', 'Daily Record')}
             </button>
           )}
         </div>
@@ -229,11 +231,17 @@ export const MobileStpSheet: React.FC = () => {
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1 font-extrabold text-emerald-900">
-                <Users className="h-4 w-4 text-emerald-700" /> {tx('FQS49 授權人員', 'FQS49 Personnel')}
+                <Users className="h-4 w-4 text-emerald-700" /> {tx('合資格人員', 'Qualified Personnel')}
               </span>
               <button
                 type="button"
-                onClick={() => openPreviewDoc({ title: 'FQS49', url: '/server-docs/forms/FQS49_List_of_Qualified_Operator_260323.pdf' })}
+                onClick={() =>
+                  openPreviewDoc({
+                    title: tx('合資格操作員及授權簽署人名單', 'Qualified Operators & Approved Signatories'),
+                    url: '/server-docs/forms/FQS49_List_of_Qualified_Operator_260323.pdf',
+                    fileName: 'List_of_Qualified_Operators_260323.pdf',
+                  })
+                }
                 className="font-bold text-emerald-800 underline cursor-pointer"
               >
                 PDF

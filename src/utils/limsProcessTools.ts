@@ -631,51 +631,58 @@ export function buildWhatsAppDispatchBriefing(params: {
       }
     }
 
+    const isEn = lang === 'en';
     const typeBadge =
       ev.type === 'training'
-        ? '🎓 [內部培訓 Training]'
+        ? isEn
+          ? '🎓 [Internal Training]'
+          : '🎓 [內部培訓 Training]'
         : ev.type === 'hoklas'
-        ? '🏅 [HOKLAS 評審]'
+        ? isEn
+          ? '🏅 [HOKLAS Audit]'
+          : '🏅 [HOKLAS 評審]'
+        : isEn
+        ? '📍 [Site Test]'
         : '📍 [地盤測試 Site Test]';
 
     const lines: string[] = [
       `*${idx + 1}. ${typeBadge} ${ev.title || ev.site}*`,
-      `🕒 時間 Time: ${ev.timeSlot || '09:00 - 17:00'}${ev.dateTentative ? ' (暫定 Tentative)' : ''}`,
-      `🏗️ 地盤 Site: ${matchedJob ? `${matchedJob.no} (${matchedJob.companyProjNo}) · ` : ''}${ev.site}`,
-      `🗺️ 導航 Map: ${mapUrl}`,
-      `🧪 測試項目 Tests: ${stpCodes.join(' + ') || '—'}`,
-      `👤 主責操作員 Op: ${ev.operators.length > 0 ? ev.operators.join(' / ') : 'TBD'}`,
+      `🕒 ${isEn ? 'Time' : '時間 Time'}: ${ev.timeSlot || '09:00 - 17:00'}${ev.dateTentative ? (isEn ? ' · Tentative' : ' · 暫定 Tentative') : ''}`,
+      `🏗️ ${isEn ? 'Site' : '地盤 Site'}: ${matchedJob ? `${matchedJob.no} · ${matchedJob.companyProjNo} · ` : ''}${ev.site}`,
+      `🗺️ ${isEn ? 'Map' : '導航 Map'}: ${mapUrl}`,
+      `🧪 ${isEn ? 'Tests' : '測試項目 Tests'}: ${stpCodes.join(' + ') || '—'}`,
+      `👤 ${isEn ? 'Operator' : '主責操作員 Op'}: ${ev.operators.length > 0 ? ev.operators.join(' / ') : 'TBD'}`,
     ];
 
     if (ev.signatories && ev.signatories.length > 0) {
-      lines.push(`🏅 授權簽署人 AS: ${ev.signatories.join(' / ')}`);
+      lines.push(`🏅 ${isEn ? 'Approved Signatory' : '授權簽署人 AS'}: ${ev.signatories.join(' / ')}`);
     }
     if (ev.helpers && ev.helpers.length > 0) {
-      lines.push(`🛠️ 助理同事 Asst: ${ev.helpers.join(' / ')}`);
+      lines.push(`🛠️ ${isEn ? 'Assistant' : '助理同事 Asst'}: ${ev.helpers.join(' / ')}`);
     }
     if (onSiteGear.length > 0) {
       lines.push(
-        `📦 已在場器材 On-Site: ${onSiteGear.map((g) => `${g.code} (Due:${g.certDue || g.due})`).join(', ')}`
+        `📦 ${isEn ? 'On-Site Equipment' : '已在場器材 On-Site'}: ${onSiteGear.map((g) => `${g.code} · Due ${g.certDue || g.due}`).join(', ')}`
       );
     }
     if (recommendedLabGear.length > 0 && ev.type !== 'training') {
       lines.push(
-        `🧰 建議攜帶有效在庫器材 Bring from Lab: ${recommendedLabGear
+        `🧰 ${isEn ? 'Bring from Lab' : '建議攜帶有效在庫器材 Bring from Lab'}: ${recommendedLabGear
           .slice(0, 4)
-          .map((g) => `${g.code} ${g.name.split(' ')[0]} (Due:${g.certDue || g.due})`)
+          .map((g) => `${g.code} ${g.name.split(' ')[0]} · Due ${g.certDue || g.due}`)
           .join(', ')}`
       );
     }
     if (ev.notes) {
-      lines.push(`📝 備註 Note: ${ev.notes}`);
+      lines.push(`📝 ${isEn ? 'Note' : '備註 Note'}: ${ev.notes}`);
     }
     return lines.join('\n');
   });
 
   const footer =
     lang === 'en'
-      ? `━━━━━━━━━━━━━━━━━━━━\n✅ Please verify equipment Cal Due dates & FQS50 loan checkout before departure.`
-      : `━━━━━━━━━━━━━━━━━━━━\n✅ 出隊前請核對儀器有效校準標籤 (Cal Due) 並於系統辦理 FQS50 借出登記。`;
+      ? `━━━━━━━━━━━━━━━━━━━━\n✅ Please verify equipment calibration due dates & complete loan checkout before departure.`
+      : `━━━━━━━━━━━━━━━━━━━━\n✅ 出隊前請核對儀器有效校準到期日並於系統辦理借出登記。`;
 
   return {
     text: [...header, ...blocks.map((b) => b + '\n'), footer].join('\n'),

@@ -10,7 +10,7 @@ const C = '/server-docs/calcerts/';
 const PMC_URL = `${C}CalCert_Plastic_Measuring_Cylinder_LT-PMC-01_to_12_270907.pdf`;
 const PMC_FILE = 'Calibration Certificate - Plastic Measuring Cylinder_LT-PMC-01 to 12_270907.pdf';
 const DE_URL = `${C}FQS39_CRITERIA_OF_EXTERNAL_CALIBRATION_230417_250729_LT-DE-01_to_04.pdf`;
-const DE_FILE = 'FQS39 CRITERIA OF EXTERNAL CALIBRATION_LT-DE-01 to 04.pdf';
+const DE_FILE = 'External Calibration Criteria - LT-DE-01 to 04.pdf';
 
 const RAW_EQ_PART1: RawEqRow[] = [
   { code: 'LT-KM-04', name: 'Ultrasonic Echo Sounder', model: 'DM-604RR', serial: '60480363', maker: 'Koden Electronics Co. Ltd.', tests: 'KD', req: 'E', last: '2026-05-14', due: '2027-05-13', certDue: '2027-05-13', certFile: 'Calibration Certificate - Koden Ultrasonic Echo Sounder_LT-KM-04_270513.pdf', certUrl: `${C}CalCert_Koden_Ultrasonic_Echo_Sounder_LT-KM-04_270513.pdf` },
@@ -67,7 +67,7 @@ export function buildRealEquipment(loans: EquipmentLoanRecord[]): EquipmentItem[
     return {
       code: r.code, name: r.name, model: r.model, serial: r.serial, maker: r.maker,
       inUse: 'Y', tests: tags.join(' + '), testTags: tags, req: r.req, last: r.last, due: r.due,
-      store: 'Office', loc: loan ? loan.siteLocation : 'Office', remark: r.monthlyCheck ? 'FCC01 每月內檢項目' : '',
+      store: 'Office', loc: loan ? loan.siteLocation : 'Office', remark: r.monthlyCheck ? '每月內部核查項目' : '',
       certDue: r.certDue, certFile: r.certFile, certUrl: r.certUrl, monthlyCheck: r.monthlyCheck,
       calCerts: r.certFile && r.certUrl ? [{
         id: `cert-srv-${r.code}`, fileName: r.certFile, fileSize: 'PDF', dueDate: r.certDue, eqCode: r.code,

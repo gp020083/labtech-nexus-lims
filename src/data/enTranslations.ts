@@ -14,13 +14,16 @@ export const DOC_TYPE_EN_MAP: Record<string, string> = {
   '空白 Worksheet XLS': 'Blank Worksheet XLS',
   '正式報告範本 PDF': 'Formal Report Template PDF',
   '正式報告主範本 PDF': 'Master Report Template PDF',
-  'FQS08 委託單': 'FQS08 Order Form',
-  'FQS08 委託單 PDF': 'FQS08 Order Form PDF',
-  'FQS09 每日紀錄': 'FQS09 Daily Record',
-  'FQS09 每日紀錄 PDF': 'FQS09 Daily Record PDF',
-  'FQS09 日報表 PDF': 'FQS09 Daily Record PDF',
-  'MU 不確定度評估表 PDF': 'MU Uncertainty Sheet PDF',
-  'MU 不確定度 PDF': 'MU Uncertainty PDF',
+  '測試委託單': 'Test Order Form',
+  '測試委託單 PDF': 'Test Order Form PDF',
+  '現場每日紀錄': 'Daily Site Record',
+  '現場每日紀錄 PDF': 'Daily Site Record PDF',
+  '排程表 PDF': 'Schedule PDF',
+  'FQS08 委託單': 'Test Order Form',
+  'FQS08 委託單 PDF': 'Test Order Form PDF',
+  'FQS09 每日紀錄': 'Daily Site Record',
+  'FQS09 每日紀錄 PDF': 'Daily Site Record PDF',
+  'FQS09 日報表 PDF': 'Daily Site Record PDF',
   '操作指南 PDF': 'Field Guide PDF',
   '同軸度核查表': 'Coaxial Check Sheet',
   '同軸度核查表 PDF': 'Coaxial Check Sheet PDF',
@@ -42,7 +45,7 @@ export const DOC_TYPE_EN_MAP: Record<string, string> = {
   '簽到表': 'Attendance Sheet',
   '考核表': 'Assessment Checklist',
   'worksheet_template': 'Worksheet PDF',
-  'order_form': 'FQS08 Order Form PDF',
+  'order_form': 'Test Order Form PDF',
 };
 
 const HELPER_NAME_EN_MAP: Record<string, string> = {
@@ -60,7 +63,7 @@ export const STP_EN_MAP: Record<
       'Measure borehole verticality and diameter profiles along orthogonal X-X and Y-Y axes per HKCI TM3 Issue 2 (2024).',
       'Verify borehole plumbed depth via weighted tape LT-MT-06 against ultrasonic chart depth difference T within 1% or 0.3 m limit.',
       'Perform centralizer zero-offset check and read ultrasonic profile charts using calibrated digital calipers LT-DC-01/03.',
-      'Convert chart readings via horizontal scale factor SH where L = Δr × SH and evaluate expanded measurement uncertainty U95 per FC03-TM3-MU.',
+      'Convert chart readings via horizontal scale factor SH where L = Δr × SH and verify borehole diameter and verticality tolerances.',
     ],
     versionNotes: {
       'STP02-FDT-TM3 rev 7': { note: 'Current controlled edition aligned with HKCI TM3 Issue 2 (2024)' },
@@ -122,8 +125,8 @@ export const STP_EN_MAP: Record<
       'Verify maximum settlement Smax ≤ 0.15B and evaluate soil modulus of elasticity Es in accordance with BD CoP Cl. 8.2(2).',
     ],
     versionNotes: {
-      'STP07-PLT Issue 0 Draft': { note: 'Includes FQS08 order form, FQS09 daily record, FST07 worksheet, master report template & 750 kPa setup calculation PDF' },
-      'STP07-PLT Issue 0 (Draft)': { note: 'Includes FQS08 order form, FQS09 daily record, FST07 worksheet, master report template & 750 kPa setup calculation PDF' },
+      'STP07-PLT Issue 0 Draft': { note: 'Includes test order form, daily site record, FST07 worksheet, master report template & 750 kPa setup calculation PDF' },
+      'STP07-PLT Issue 0 (Draft)': { note: 'Includes test order form, daily site record, FST07 worksheet, master report template & 750 kPa setup calculation PDF' },
     },
   },
   VC: {
@@ -250,7 +253,7 @@ export const EVENT_EN_MAP: Record<string, { title: string; site: string; notes: 
   'ev-261126-kd': { title: 'Koden Ultrasonic Borehole Training · Tai Hang Sai', site: 'Tai Hang Sai · NKIL 6654', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Tai Hang Sai | Trainer: Lin Chung Kit | Operators: Lin Chung Kit, Ben, Brian.' },
   'ev-261128-plt': { title: 'Plate Load Instrument & Logging Training · Depot', site: 'Depot Testing Yard', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Depot | Trainer: Ben | Operators: Ben, Brian.' },
   'ev-261201-hoklas-prog': { title: 'LT Progress Dec Milestone — Plate Load & V-Check Quality Docs & HOKLAS Review', site: 'Labtech HQ & Depot', notes: 'Per LT_Progress_20261109.pdf: Review Plate Load Test & Verticality Check Inclinometer order forms, quality documents, calibration, internal training, and InterLab comparison readiness.' },
-  'ev-261205-cal': { title: 'FQS38 Dec Batch External Calibration · 11 Items', site: 'HOKLAS Calibration Lab', notes: 'Dispatch instruments due Dec 18–23: LT-LV-01, LT-TM-01, LT-DC-01/03, LT-MT-06/09/10, LT-DM-01, LT-SR-10~13.' },
+  'ev-261205-cal': { title: 'Dec Batch External Calibration · 11 Items', site: 'HOKLAS Calibration Lab', notes: 'Dispatch instruments due Dec 18–23: LT-LV-01, LT-TM-01, LT-DC-01/03, LT-MT-06/09/10, LT-DM-01, LT-SR-10~13.' },
   'ev-261207-mtg-19': { title: '19th Labtech Internal Meeting · Scheduled per Minutes 18', site: '8/F Office Conference Room', notes: '04.1 Internal Meeting: Convened at 11:00 on 2026-12-07 at 8/F Conference Room per Minutes 18 Item 6.1.' },
   'ev-261212-po': { title: 'Point Load December Refresher Training · Depot', site: 'Depot Testing Yard', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Depot | Trainer: Peter Chu | Operators: Peter Chu, Kim, Law Cheuk Yin.' },
   'ev-261219-plt': { title: 'Plate Load Pre-Assessment Drill · Depot', site: 'Depot Testing Yard', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Depot | Trainer: Ben | Operators: Ben, Brian.' },
@@ -261,7 +264,7 @@ export const EVENT_EN_MAP: Record<string, { title: string; site: string; notes: 
   'ev-270116-po': { title: 'Point Load Jan 2027 Refresher Training · Session 1', site: 'Depot Testing Yard', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Depot | Trainer: Peter Chu | Operators: Peter Chu, Kim, Law Cheuk Yin.' },
   'ev-270121-kd': { title: 'Koden Jan 2027 Refresher Session · Tai Hang Sai', site: 'Tai Hang Sai · NKIL 6654', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Tai Hang Sai | Trainer: Lin Chung Kit | Operators: Lin Chung Kit, Ben, Brian.' },
   'ev-270123-po': { title: 'Point Load Jan 2027 Refresher Training · Session 2', site: 'Depot Testing Yard', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Depot | Trainer: Ben | Operators: Peter Chu, Kim, Law Cheuk Yin.' },
-  'ev-270128-cal': { title: 'FQS38 Jan/Feb Batch External Calibration · Load Cell, Dial Gauge & Point Load Tester', site: 'HOKLAS Calibration Lab', notes: 'Dispatch instruments due late Jan / early Feb: LT-LC-01 due 1/28, LT-DG-01 due 2/01, LT-PO-02 & LT-PL-01~04 due 2/05.' },
+  'ev-270128-cal': { title: 'Jan/Feb Batch External Calibration · Load Cell, Dial Gauge & Point Load Tester', site: 'HOKLAS Calibration Lab', notes: 'Dispatch instruments due late Jan / early Feb: LT-LC-01 due 1/28, LT-DG-01 due 2/01, LT-PO-02 & LT-PL-01~04 due 2/05.' },
 };
 
 export function localizeDocType(dt: string | undefined, lang: 'zh' | 'en'): string | undefined {
@@ -321,7 +324,10 @@ export function localizeEquipment(eq: EquipmentItem, lang: 'zh' | 'en'): Equipme
         : eq.loc === '地盤現場'
         ? 'Project Site'
         : eq.loc,
-    remark: eq.remark === 'FCC01 每月內檢項目' ? 'FCC01 Monthly Verification Item' : eq.remark,
+    remark:
+      eq.remark === '每月內部核查項目' || eq.remark === 'FCC01 每月內檢項目'
+        ? 'Monthly In-house Check'
+        : eq.remark,
     currentLoan: eq.currentLoan
       ? {
           ...eq.currentLoan,

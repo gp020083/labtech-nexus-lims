@@ -201,16 +201,16 @@ export const MobileEquipmentSheet: React.FC<{
                 type="button"
                 onClick={() =>
                   openPreviewDoc({
-                    title: tx('FCC01 每月內檢紀錄 · 2026', 'FCC01 Monthly Check Record · 2026'),
+                    title: tx('每月內檢紀錄 · 2026', 'Monthly Check Record · 2026'),
                     url: '/server-docs/forms/FCC01_Monthly_Check_Record_2026.pdf',
-                    fileName: 'FCC01_Monthly_Check_Record_2026.pdf',
+                    fileName: 'Monthly_Check_Record_2026.pdf',
                   })
                 }
                 className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-sky-200 bg-sky-50 px-3 font-bold text-sky-800 cursor-pointer"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <CheckSquare className="h-4 w-4 shrink-0" />
-                  {tx('FCC01 每月內檢項目', 'FCC01 Monthly Verification')}
+                  {tx('每月內部核查項目', 'Monthly In-house Check')}
                 </span>
                 <span className="font-extrabold">{tx('預覽紀錄 ›', 'Preview ›')}</span>
               </button>

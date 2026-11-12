@@ -67,7 +67,6 @@ function countTestPdfDocs(test: TestMethodItem): number {
   add(test.worksheetPdfUrl || test.worksheetUrl);
   add(test.orderFormUrl);
   add(test.dailyRecordUrl);
-  add(test.muTemplateUrl);
   SERVER_QUALITY_DOCS.forEach((d) => {
     if (docMatchesTest(d, test.code)) add(d.localPath || d.url);
   });
@@ -175,18 +174,16 @@ const TestDetail: React.FC<{
 
   const orderForm = SERVER_QUALITY_DOCS.find((d) => d.category === 'order_form' && docMatchesTest(d, test.code));
   const dailyRecord = SERVER_QUALITY_DOCS.find((d) => d.category === 'daily_record' && docMatchesTest(d, test.code));
-  const muDoc = SERVER_QUALITY_DOCS.find((d) => d.category === 'mu' && docMatchesTest(d, test.code));
 
   const stpPdf = resolvePdfUrl(test.stpPdfUrl);
   const reportPdf = resolvePdfUrl(FORMAL_REPORT_PDF_URLS[test.code] || meta.formalReportFileUrl);
   const worksheetPdf = resolvePdfUrl(test.worksheetPdfUrl || test.worksheetUrl);
   const orderFormPdf = resolvePdfUrl(orderForm?.localPath || orderForm?.url || test.orderFormUrl);
   const dailyRecordPdf = resolvePdfUrl(dailyRecord?.localPath || dailyRecord?.url || test.dailyRecordUrl);
-  const muPdf = resolvePdfUrl(muDoc?.localPath || muDoc?.url || test.muTemplateUrl);
 
   const extraTestDocs = useMemo(() => {
     const shownUrls = new Set<string>(
-      [stpPdf, reportPdf, worksheetPdf, orderFormPdf, dailyRecordPdf, muPdf].filter(Boolean) as string[]
+      [stpPdf, reportPdf, worksheetPdf, orderFormPdf, dailyRecordPdf].filter(Boolean) as string[]
     );
     return SERVER_QUALITY_DOCS.filter((d) => {
       if (!docMatchesTest(d, test.code)) return false;
@@ -195,14 +192,19 @@ const TestDetail: React.FC<{
       shownUrls.add(u);
       return true;
     });
-  }, [test.code, stpPdf, reportPdf, worksheetPdf, orderFormPdf, dailyRecordPdf, muPdf]);
+  }, [test.code, stpPdf, reportPdf, worksheetPdf, orderFormPdf, dailyRecordPdf]);
 
-  const fieldUploadedDocs = useMemo(
+  const cleanStpFiles = useMemo(
     () =>
       (test.stpFiles || []).filter(
-        (f) => f.dataUrl && !f.dataUrl.startsWith('/server-docs/')
+        (f) => !/\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)
       ),
     [test.stpFiles]
+  );
+
+  const fieldUploadedDocs = useMemo(
+    () => cleanStpFiles.filter((f) => f.dataUrl && !f.dataUrl.startsWith('/server-docs/')),
+    [cleanStpFiles]
   );
 
   const handleFieldRecordUpload = async (ev: React.ChangeEvent<HTMLInputElement>) => {
@@ -365,49 +367,38 @@ const TestDetail: React.FC<{
           />
           {orderFormPdf && (
             <DocRow
-              label={tx('FQS08 測試委託單', 'FQS08 Test Order Form')}
-              code={orderForm ? `${orderForm.code} · ${orderForm.revDate}` : 'FQS08'}
+              label={tx('測試委託單', 'Test Order Form')}
+              code={
+                orderForm?.revDate
+                  ? tx(`修訂日期 · ${orderForm.revDate}`, `Effective · ${orderForm.revDate}`)
+                  : tx('標準委託單 PDF', 'Standard Order Form PDF')
+              }
               pdfUrl={orderFormPdf}
-              fileName={getPdfFileName(orderFormPdf, orderForm?.code || `${test.code}_FQS08`)}
+              fileName={`${test.code}_Test_Order_Form.pdf`}
               onPreview={() =>
                 openPreviewDoc({
-                  title: `${orderForm?.code || 'FQS08'} — ${orderForm ? docTitle(orderForm) : test.short}`,
+                  title: tx(`${test.code} 測試委託單`, `${test.code} Test Order Form`),
                   url: orderFormPdf,
-                  fileName: getPdfFileName(orderFormPdf, orderForm?.code || `${test.code}_FQS08`),
+                  fileName: `${test.code}_Test_Order_Form.pdf`,
                 })
               }
             />
           )}
           {dailyRecordPdf && (
             <DocRow
-              label={tx('FQS09 現場每日測試紀錄表', 'FQS09 Daily Site Record')}
-              code={dailyRecord ? `${dailyRecord.code} · ${dailyRecord.revDate}` : 'FQS09'}
+              label={tx('現場每日測試紀錄表', 'Daily Site Test Record')}
+              code={
+                dailyRecord?.revDate
+                  ? tx(`修訂日期 · ${dailyRecord.revDate}`, `Effective · ${dailyRecord.revDate}`)
+                  : tx('現場每日紀錄 PDF', 'Daily Site Record PDF')
+              }
               pdfUrl={dailyRecordPdf}
-              fileName={getPdfFileName(dailyRecordPdf, dailyRecord?.code || `${test.code}_FQS09`)}
+              fileName={`${test.code}_Daily_Site_Record.pdf`}
               onPreview={() =>
                 openPreviewDoc({
-                  title: `${dailyRecord?.code || 'FQS09'} — ${dailyRecord ? docTitle(dailyRecord) : test.short}`,
+                  title: tx(`${test.code} 現場每日測試紀錄表`, `${test.code} Daily Site Test Record`),
                   url: dailyRecordPdf,
-                  fileName: getPdfFileName(dailyRecordPdf, dailyRecord?.code || `${test.code}_FQS09`),
-                })
-              }
-            />
-          )}
-          {muPdf && (
-            <DocRow
-              label={
-                test.code === 'PLT'
-                  ? tx('750kPa 反力架結構驗算', '750kPa Setup Structural Check')
-                  : tx('MU 測量不確定度評估表', 'Measurement Uncertainty Sheet')
-              }
-              code={muDoc ? `${muDoc.code} · ${muDoc.revDate}` : `${test.code}-MU`}
-              pdfUrl={muPdf}
-              fileName={getPdfFileName(muPdf, muDoc?.code || `${test.code}_MU`)}
-              onPreview={() =>
-                openPreviewDoc({
-                  title: `${muDoc?.code || `${test.code} MU`} — ${muDoc ? docTitle(muDoc) : test.short}`,
-                  url: muPdf,
-                  fileName: getPdfFileName(muPdf, muDoc?.code || `${test.code}_MU`),
+                  fileName: `${test.code}_Daily_Site_Record.pdf`,
                 })
               }
             />
@@ -536,7 +527,7 @@ const TestDetail: React.FC<{
         )}
       </div>
 
-      <Collapsible title={tx('測試檢查要點及 FQS49 合資格人員', 'Key Checkpoints & FQS49 Qualified Personnel')}>
+      <Collapsible title={tx('測試檢查要點及合資格人員', 'Key Checkpoints & Qualified Personnel')}>
         <ol className="list-decimal space-y-1.5 pl-5 leading-relaxed">
           {test.keyParams.map((k, i) => (
             <li key={i}>{k}</li>
@@ -590,10 +581,10 @@ const TestDetail: React.FC<{
                 tx('受控 STP PDF', 'Controlled STP PDF'),
                 tx('空白 Worksheet PDF', 'Blank Worksheet PDF'),
                 tx('正式報告範本 PDF', 'Formal Report Template PDF'),
-                tx('FQS08 委託單 PDF', 'FQS08 Order Form PDF'),
-                tx('FQS09 每日紀錄 PDF', 'FQS09 Daily Record PDF'),
+                tx('測試委託單 PDF', 'Test Order Form PDF'),
+                tx('現場每日紀錄 PDF', 'Daily Site Record PDF'),
               ]}
-              docs={test.stpFiles || []}
+              docs={cleanStpFiles}
               onUpload={(doc) => uploadStpDocFile(test.code, doc)}
               onPreviewToast={(fn) => pushToast(tx('已開啟文件', 'Opened file'), fn)}
             />

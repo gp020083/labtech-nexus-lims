@@ -194,18 +194,13 @@ export const StpPreviewModal: React.FC = () => {
               </button>
             )}
             {test.orderFormUrl && (
-              <button type="button" onClick={() => openPreviewDoc({ title: `${test.code} — ${tx('FQS08 測試委託單', 'FQS08 Test Order Form')}`, url: test.orderFormUrl! })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-paper px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                <Eye className="h-3.5 w-3.5" /> {tx('FQS08 委託單', 'FQS08 Order Form')}
+              <button type="button" onClick={() => openPreviewDoc({ title: `${test.code} — ${tx('測試委託單', 'Test Order Form')}`, url: test.orderFormUrl!, fileName: `${test.code}_Test_Order_Form.pdf` })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-paper px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                <Eye className="h-3.5 w-3.5" /> {tx('測試委託單', 'Order Form')}
               </button>
             )}
             {test.dailyRecordUrl && (
-              <button type="button" onClick={() => openPreviewDoc({ title: `${test.code} — ${tx('FQS09 每日現場紀錄', 'FQS09 Daily Site Record')}`, url: test.dailyRecordUrl! })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-paper px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                <Eye className="h-3.5 w-3.5" /> {tx('FQS09 每日紀錄', 'FQS09 Daily Record')}
-              </button>
-            )}
-            {test.muTemplateUrl && (
-              <button type="button" onClick={() => openPreviewDoc({ title: `${test.code} — ${tx('MU 測量不確定度評估表', 'Measurement Uncertainty MU Sheet')}`, url: test.muTemplateUrl! })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-paper px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                <Eye className="h-3.5 w-3.5" /> {tx('MU 不確定度表', 'MU Sheet')}
+              <button type="button" onClick={() => openPreviewDoc({ title: `${test.code} — ${tx('現場每日測試紀錄表', 'Daily Site Test Record')}`, url: test.dailyRecordUrl!, fileName: `${test.code}_Daily_Site_Record.pdf` })} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-paper px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                <Eye className="h-3.5 w-3.5" /> {tx('現場每日紀錄', 'Daily Record')}
               </button>
             )}
           </div>
@@ -215,10 +210,10 @@ export const StpPreviewModal: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-900">
                   <Users className="h-4 w-4 text-emerald-700" />
-                  {tx('FQS49 授權簽署人 AS 及合資格操作員名單', 'FQS49 Approved Signatories & Qualified Operators')}
+                  {tx('授權簽署人及合資格操作員名單', 'Authorized Signatories & Qualified Operators')}
                 </span>
-                <button type="button" onClick={() => openPreviewDoc({ title: tx('FQS49 合資格操作員及授權簽署人名單', 'FQS49 List of Qualified Operators & Approved Signatories'), url: '/server-docs/forms/FQS49_List_of_Qualified_Operator_260323.pdf' })} className="font-bold text-emerald-800 hover:underline cursor-pointer">
-                  {tx('預覽 FQS49 原檔', 'Preview FQS49')}
+                <button type="button" onClick={() => openPreviewDoc({ title: tx('合資格操作員及授權簽署人名單', 'List of Qualified Operators & Approved Signatories'), url: '/server-docs/forms/FQS49_List_of_Qualified_Operator_260323.pdf', fileName: 'List_of_Qualified_Operators_260323.pdf' })} className="font-bold text-emerald-800 hover:underline cursor-pointer">
+                  {tx('預覽人員名單', 'Preview Personnel List')}
                 </button>
               </div>
               {test.approvedSignatories && test.approvedSignatories.length > 0 && (
@@ -236,8 +231,8 @@ export const StpPreviewModal: React.FC = () => {
             docTypeOptions={[
               tx('受控 STP PDF', 'Controlled STP PDF'),
               tx('空白 Worksheet PDF', 'Blank Worksheet PDF'),
-              tx('FQS08 委託單', 'FQS08 Order Form'),
-              tx('FQS09 每日紀錄', 'FQS09 Daily Record'),
+              tx('測試委託單 PDF', 'Test Order Form PDF'),
+              tx('現場每日紀錄 PDF', 'Daily Site Record PDF'),
               tx('操作指南 PDF', 'Field Guide PDF'),
             ]}
             docs={test.stpFiles || []}

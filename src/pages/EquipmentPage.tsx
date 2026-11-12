@@ -362,15 +362,15 @@ export const EquipmentPage: React.FC<{
                 type="button"
                 onClick={() =>
                   openPreviewDoc({
-                    title: tx('FQS50 儀器借出及交還登記表範本', 'FQS50 Record of Loan of Equipment Template'),
+                    title: tx('儀器借出及交還登記表範本', 'Equipment Loan Register Template'),
                     url: '/server-docs/forms/FQS50_Loan_of_Equipment_template.pdf',
-                    fileName: 'FQS50_Loan_of_Equipment_template.pdf',
+                    fileName: 'Loan_of_Equipment_Template.pdf',
                   })
                 }
                 className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-700 hover:border-brand hover:text-brand cursor-pointer"
               >
                 <FileText className="h-3.5 w-3.5 shrink-0" />
-                <span>{tx('FQS50 借還表', 'FQS50')}</span>
+                <span>{tx('借還登記表', 'Loan Register')}</span>
               </button>
               <button
                 type="button"
@@ -577,7 +577,7 @@ export const EquipmentPage: React.FC<{
                   ['valid', tx('校準有效', 'Cal Valid'), counts.validCal, 'text-emerald-700'],
                   ['due_90', tx('90日內到期', 'Due ≤90d'), counts.due90Cal, 'text-amber-700'],
                   ['overdue', tx('已逾期', 'Overdue'), counts.overdueCal, 'text-rose-600'],
-                  ['monthly', tx('FCC01 每月內檢', 'FCC01 Monthly'), counts.monthly, 'text-sky-700'],
+                  ['monthly', tx('每月內檢', 'Monthly Check'), counts.monthly, 'text-sky-700'],
                 ] as const
               ).map(([k, label, num, color]) => {
                 const active = !selectedBatchDate && calFilter === k;
@@ -607,29 +607,29 @@ export const EquipmentPage: React.FC<{
                 type="button"
                 onClick={() =>
                   openPreviewDoc({
-                    title: tx('FQS38 年度校準及內檢時間表', 'FQS38 Calibration & Verification Schedule'),
+                    title: tx('年度校準及內檢時間表', 'Annual Calibration & Check Schedule'),
                     url: '/server-docs/forms/FQS38_Calibration_Verification_Schedule_260520.pdf',
-                    fileName: 'FQS38_Calibration_Verification_Schedule_260520.pdf',
+                    fileName: 'Calibration_Verification_Schedule_260520.pdf',
                   })
                 }
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-700 hover:border-brand hover:text-brand transition cursor-pointer"
               >
                 <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <span>{tx('FQS38 校準時間表', 'FQS38 Schedule')}</span>
+                <span>{tx('校準時間表', 'Calibration Schedule')}</span>
               </button>
               <button
                 type="button"
                 onClick={() =>
                   openPreviewDoc({
-                    title: tx('FCC01 每月內檢紀錄 · 2026', 'FCC01 Monthly Verification Check Record · 2026'),
+                    title: tx('每月內檢紀錄 · 2026', 'Monthly Check Record · 2026'),
                     url: '/server-docs/forms/FCC01_Monthly_Check_Record_2026.pdf',
-                    fileName: 'FCC01_Monthly_Check_Record_2026.pdf',
+                    fileName: 'Monthly_Check_Record_2026.pdf',
                   })
                 }
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-700 hover:border-brand hover:text-brand transition cursor-pointer"
               >
                 <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <span>{tx('FCC01 內檢紀錄', 'FCC01 Record')}</span>
+                <span>{tx('內檢紀錄', 'Check Record')}</span>
               </button>
               {perms.canManageDocs && onOpenDriveBatch && (
                 <button

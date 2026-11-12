@@ -803,7 +803,7 @@ function createFreshState() {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { lang } = usePrefs();
+  const { lang, tx } = usePrefs();
   const [user, setUser] = useState<UserAccount | null>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -876,6 +876,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ].sort((a, b) => a.date.localeCompare(b.date));
           const isLegacyOfficeFileUrl = (url?: string) =>
             !!url && /\.(doc|docx|xls|xlsx)$/i.test(url.trim());
+          const isStandaloneMuFile = (f: { id?: string; fileName?: string; docType?: string; dataUrl?: string }) => {
+            if (f.id && f.id.endsWith('-mu')) return true;
+            const hay = `${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`;
+            return /\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(hay);
+          };
 
           const seedEquipment = buildInitialEquipment(mergedLoans);
           const existingEquipment: EquipmentItem[] = Array.isArray(parsed.equipment) ? parsed.equipment : [];
@@ -925,9 +930,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 : wasReturned
                   ? eq.store || seedEq.store || 'Office'
                   : eq.loc || seedEq.loc;
+              const cleanedRemark =
+                eq.remark === 'FCC01 每月內檢項目'
+                  ? '每月內部核查項目'
+                  : eq.remark || seedEq.remark || '';
               return {
                 ...seedEq,
                 ...eq,
+                certFile: seedEq.certFile || eq.certFile,
+                remark: cleanedRemark,
                 tests: mergedTestsStr,
                 testTags: mergedTags,
                 calCerts: mergedEqCerts,
@@ -947,6 +958,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (!seedT) return t;
               const seedDocMap = new Map((seedT.stpFiles || []).map((f) => [f.id, f]));
               const cleanedExisting = (t.stpFiles || []).filter((f) => {
+                if (isStandaloneMuFile(f)) return false;
                 if (!f.id.startsWith('doc-')) return true;
                 if (!seedDocMap.has(f.id)) return false;
                 const resolved = seedDocMap.get(f.id) || f;
@@ -976,7 +988,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 worksheetUrl: seedT.worksheetUrl || t.worksheetUrl,
                 orderFormUrl: seedT.orderFormUrl || t.orderFormUrl,
                 dailyRecordUrl: seedT.dailyRecordUrl || t.dailyRecordUrl,
-                muTemplateUrl: seedT.muTemplateUrl || t.muTemplateUrl,
+                muTemplateUrl: undefined,
                 keyParams: seedT.keyParams,
                 versions: seedT.versions,
                 equipmentTypes: seedT.equipmentTypes || t.equipmentTypes,
@@ -1017,6 +1029,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const openPreviewDoc = (doc: PreviewDocRequest) => setPreviewDoc(doc);
   const closePreviewDoc = () => setPreviewDoc(null);
 
+  const sanitizeCloudState = (s: ReturnType<typeof createFreshState>): ReturnType<typeof createFreshState> => ({
+    ...s,
+    equipment: (s.equipment || []).map((eq) => ({
+      ...eq,
+      remark: eq.remark === 'FCC01 每月內檢項目' ? '每月內部核查項目' : eq.remark,
+      certFile: eq.certFile ? eq.certFile.replace(/^FQS39\s+/i, '') : eq.certFile,
+    })),
+    tests: (s.tests || []).map((t) => ({
+      ...t,
+      muTemplateUrl: undefined,
+      stpFiles: (t.stpFiles || [])
+        .filter((f) => !((f.id && f.id.endsWith('-mu')) || /\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)))
+        .map((f) => ({
+          ...f,
+          docType: f.docType === 'FQS08 委託單 PDF' || f.docType === 'FQS08 委託單' ? '測試委託單 PDF' : f.docType === 'FQS09 每日紀錄 PDF' || f.docType === 'FQS09 每日紀錄' ? '現場每日紀錄 PDF' : f.docType,
+        })),
+    })),
+    events: (s.events || []).map((ev) => ({
+      ...ev,
+      title: ev.title ? ev.title.replace(/^FQS38\s+/i, '') : ev.title,
+    })),
+  });
+
   const pullFromCloud = async (opts?: { manual?: boolean; initial?: boolean }): Promise<boolean> => {
     if (!opts?.manual && typeof navigator !== 'undefined' && navigator.onLine === false) return false;
     if (!opts?.manual && !opts?.initial && (pendingSaveRef.current || savingCountRef.current > 0)) return false;
@@ -1030,11 +1065,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (shouldIncrementalMerge) {
           try { localStorage.setItem(syncFlagKey, '1'); } catch {}
           const { merged, hasLocalAdditions } = mergeUnsyncedLocalIntoRemote(stateRef.current, remote.state);
-          const mergedWithCalcs = {
+          const mergedWithCalcs = sanitizeCloudState({
             ...merged,
             calcRecords: merged.calcRecords || stateRef.current.calcRecords || buildInitialCalcRecords(),
             driveFiles: merged.driveFiles || stateRef.current.driveFiles || [],
-          };
+          });
           if (hasLocalAdditions || hasUnsyncedLocalChangesRef.current) {
             skipNextCloudSaveRef.current = true;
             setState(mergedWithCalcs);
@@ -1044,7 +1079,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (saved.rev) lastRevRef.current = saved.rev;
             }
             setDriveSyncStatus(saved.ok ? 'synced' : 'error');
-            if (opts?.manual) pushToast('已雙向合併並同步最新雲端資料', remote.updatedAt ? `更新時間：${remote.updatedAt.slice(0, 19)}` : undefined);
+            if (opts?.manual)
+              pushToast(
+                tx('已雙向合併並同步最新雲端資料', 'Two-way merged and synced latest cloud data'),
+                remote.updatedAt ? tx(`更新時間：${remote.updatedAt.slice(0, 19)}`, `Updated: ${remote.updatedAt.slice(0, 19)}`) : undefined
+              );
             return saved.ok;
           }
         }
@@ -1053,14 +1092,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           lastRevRef.current = remoteRev;
           skipNextCloudSaveRef.current = true;
           const { merged } = mergeUnsyncedLocalIntoRemote(stateRef.current, remote.state);
-          setState({
+          setState(sanitizeCloudState({
             ...merged,
             calcRecords: merged.calcRecords || stateRef.current.calcRecords || buildInitialCalcRecords(),
             driveFiles: merged.driveFiles || stateRef.current.driveFiles || [],
-          });
+          }));
         }
         setDriveSyncStatus('synced');
-        if (opts?.manual) pushToast('已同步最新雲端資料', remote.updatedAt ? `更新時間：${remote.updatedAt.slice(0, 19)}` : undefined);
+        if (opts?.manual)
+          pushToast(
+            tx('已同步最新雲端資料', 'Synced latest cloud data'),
+            remote.updatedAt ? tx(`更新時間：${remote.updatedAt.slice(0, 19)}`, `Updated: ${remote.updatedAt.slice(0, 19)}`) : undefined
+          );
         return true;
       }
       if (remote?.ok && !remote.state) {
@@ -1076,7 +1119,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       if (opts?.manual) {
         setDriveSyncStatus('error');
-        pushToast('雲端同步連線失敗，已先安全儲存於本機（重連後自動合併）', undefined, 'warn');
+        pushToast(
+          tx('雲端同步連線失敗，已先安全儲存於本機 · 重連後自動合併', 'Cloud sync unreachable — saved locally and will auto-merge when back online'),
+          undefined,
+          'warn'
+        );
       }
       return false;
     }
@@ -1177,14 +1224,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(STORAGE_KEY + '_user', JSON.stringify(matched));
     } catch {}
     setUser(matched);
-    pushToast('已透過公司 Microsoft 365 帳號登入', `${matched.zh || matched.name} · ${matched.email}`);
+    pushToast(
+      tx('已透過公司 Microsoft 365 帳號登入', 'Signed in via Microsoft 365'),
+      `${lang === 'zh' ? matched.zh || matched.name : matched.name} · ${matched.email}`
+    );
   };
 
   const switchAccount = (accountId: string) => {
     const found = MS_ACCOUNTS.find((a) => a.id === accountId);
     if (found) {
       setUser(found);
-      pushToast(`已切換身份：${found.zh || found.name}`, found.title);
+      pushToast(
+        tx(`已切換身份：${found.zh || found.name}`, `Switched profile: ${found.name}`),
+        found.title
+      );
     }
   };
 
@@ -1200,7 +1253,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     } catch {}
     setUser(matched);
-    pushToast('歡迎登入 Labtech Field Hub', `${matched.zh || matched.name} · ${matched.title}`);
+    pushToast(
+      tx('歡迎登入 Labtech Field Hub', 'Welcome to Labtech Field Hub'),
+      `${lang === 'zh' ? matched.zh || matched.name : matched.name} · ${matched.title}`
+    );
     return true;
   };
 
@@ -1214,7 +1270,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addOrUpdateJob = (job: JobItem) => {
     const ts = nowTimestamp();
-    const addr = (job.mapAddress || job.shortName || job.project || '香港').trim();
+    const addr = (job.mapAddress || job.shortName || job.project || tx('香港', 'Hong Kong')).trim();
     const draftJob: JobItem = { ...job, mapAddress: addr, updatedAt: ts };
     const enrichedJob: JobItem = { ...draftJob, googleMapsUrl: buildPinnedGoogleMapsUrl(draftJob) };
     setState((prev) => {
@@ -1224,13 +1280,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : [enrichedJob, ...prev.jobs];
       return { ...prev, jobs };
     });
-    pushToast(`已儲存地盤 ${enrichedJob.no}（${enrichedJob.shortName}）`, `地圖已插 Pin：${addr}`);
+    pushToast(
+      tx(`已儲存地盤 ${enrichedJob.no} · ${enrichedJob.shortName}`, `Saved site ${enrichedJob.no} · ${enrichedJob.shortName}`),
+      tx(`地圖已插 Pin：${addr}`, `Map pinned: ${addr}`)
+    );
   };
 
   const addEquipment = (eq: EquipmentItem) => {
     const ts = nowTimestamp();
     setState((prev) => ({ ...prev, equipment: [{ ...eq, updatedAt: ts }, ...prev.equipment] }));
-    pushToast(`已新增器材 ${eq.code}`, eq.name);
+    pushToast(tx(`已新增器材 ${eq.code}`, `Added equipment ${eq.code}`), eq.name);
   };
 
   const checkoutEquipment: AppContextType['checkoutEquipment'] = ({
@@ -1251,7 +1310,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : eq
       ),
     }));
-    pushToast(`器材借出完成：${code}`, `${borrowerName} → ${siteLocation}`);
+    pushToast(tx(`器材借出完成：${code}`, `Checked out equipment: ${code}`), `${borrowerName} → ${siteLocation}`);
   };
 
   const returnEquipment: AppContextType['returnEquipment'] = ({
@@ -1278,7 +1337,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ),
       };
     });
-    pushToast(`器材已交還：${code}`, condition === 'good' ? `已歸還至 ${returnStore}` : '已標記需檢查／維修', condition === 'good' ? 'ok' : 'warn');
+    pushToast(
+      tx(`器材已交還：${code}`, `Returned equipment: ${code}`),
+      condition === 'good'
+        ? tx(`已歸還至 ${returnStore}`, `Returned to ${returnStore}`)
+        : tx('已標記需檢查／維修', 'Flagged for inspection / repair'),
+      condition === 'good' ? 'ok' : 'warn'
+    );
   };
 
   const syncEquipmentCertToDue = (code: string) => {
@@ -1287,7 +1352,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       equipment: prev.equipment.map((eq) => (eq.code === code && eq.certDue ? { ...eq, due: eq.certDue, updatedAt: ts } : eq)),
     }));
-    pushToast(`已同步 ${code} 證書到期日`, '清單與最新證書已一致');
+    pushToast(tx(`已同步 ${code} 證書到期日`, `Synced ${code} certificate due date`), tx('清單與最新證書已一致', 'Equipment due date aligned with latest certificate'));
   };
 
   const toggleEquipmentTag = (code: string, rawTag: string) => {
@@ -1303,7 +1368,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ...eq, testTags: next, tests: next.join(' + ') || '—', updatedAt: ts };
       }),
     }));
-    pushToast(`已更新 ${code} 共用測試 Tag`, `標籤：${tag}`);
+    pushToast(tx(`已更新 ${code} 共用測試 Tag`, `Updated ${code} shared test tags`), tx(`標籤：${tag}`, `Tag: ${tag}`));
   };
 
   const trySyncBinaryToDrive = async (fileName: string, dataUrl?: string): Promise<string | undefined> => {
@@ -1338,7 +1403,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : eq
       ),
     }));
-    pushToast(`已上傳 ${code} Cal Cert`, fileName);
+    pushToast(tx(`已上傳 ${code} Cal Cert`, `Uploaded ${code} Cal Cert`), fileName);
     trySyncBinaryToDrive(`${code}_${fileName}`, dataUrl).then((gUrl) => {
       if (!gUrl) return;
       setState((prev) => ({
@@ -1370,7 +1435,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           )
         : prev.equipment,
     }));
-    pushToast(`已上傳 ${stpCode} 關聯 Cal Cert`, fileName);
+    pushToast(tx(`已上傳 ${stpCode} 關聯 Cal Cert`, `Uploaded ${stpCode} linked Cal Cert`), fileName);
   };
 
   const togglePinStp = (code: string) => {
@@ -1384,7 +1449,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addStpItem = (item: TestMethodItem) => {
     const ts = nowTimestamp();
     setState((prev) => ({ ...prev, tests: [{ ...item, updatedAt: ts }, ...prev.tests] }));
-    pushToast(`已新增受控 STP：${item.code}`, `${item.stpDocCode} ${item.stpRev}`);
+    pushToast(tx(`已新增受控 STP：${item.code}`, `Added controlled STP: ${item.code}`), `${item.stpDocCode} ${item.stpRev}`);
   };
 
   const uploadStpDocFile: AppContextType['uploadStpDocFile'] = (stpCode, doc) => {
@@ -1404,7 +1469,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         t.code === stpCode ? { ...t, updatedAt: ts, stpFiles: [fullDoc, ...(t.stpFiles || [])] } : t
       ),
     }));
-    pushToast(`已上載 ${stpCode} STP 文件`, doc.fileName);
+    pushToast(tx(`已上載 ${stpCode} STP 文件`, `Uploaded ${stpCode} STP document`), doc.fileName);
     trySyncBinaryToDrive(`${stpCode}_${doc.fileName}`, doc.dataUrl).then((gUrl) => {
       if (!gUrl) return;
       setState((prev) => ({
@@ -1427,12 +1492,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         events: [...prev.events, { ...ev, id: `ev-${Date.now()}`, updatedAt: ts }].sort((a, b) => a.date.localeCompare(b.date)),
       };
     });
-    pushToast(existingId ? '已更新排程' : '已新增排程', `${ev.date} · ${ev.title || ev.site}`);
+    pushToast(
+      existingId ? tx('已更新排程', 'Updated schedule event') : tx('已新增排程', 'Added schedule event'),
+      `${ev.date} · ${ev.title || ev.site}`
+    );
   };
 
   const deleteEvent = (id: string) => {
     setState((prev) => ({ ...prev, events: prev.events.filter((e) => e.id !== id) }));
-    pushToast('已刪除排程項目', undefined, 'info');
+    pushToast(tx('已刪除排程項目', 'Deleted schedule event'), undefined, 'info');
   };
 
   const uploadEventAttachment: AppContextType['uploadEventAttachment'] = (eventId, doc) => {
@@ -1445,7 +1513,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       events: prev.events.map((e) => (e.id === eventId ? { ...e, updatedAt: ts, attachments: [fullDoc, ...(e.attachments || [])] } : e)),
     }));
-    pushToast('已上載培訓講義／附件', doc.fileName);
+    pushToast(tx('已上載培訓講義／附件', 'Uploaded event attachment'), doc.fileName);
   };
 
   const saveCalcRecord: AppContextType['saveCalcRecord'] = ({
@@ -1623,8 +1691,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       trySyncBinaryToDrive(`${jobNo}_${recId}_signature.png`, signatureDataUrl);
     }
     pushToast(
-      `已儲存 ${stpCode} 計算紀錄至 ${jobNo}`,
-      `${rec.id}${rec.locationNote ? ` · ${rec.locationNote}` : ''} (${pass ? 'PASS' : 'REVIEW'})${signatureDataUrl ? ' · ✍️已簽署' : ''}${normalizedPhotos?.length ? ` · 📷${normalizedPhotos.length}張壓縮相片已同步至 Google Drive (05_User_Uploads)` : ''}`,
+      tx(`已儲存 ${stpCode} 計算紀錄至 ${jobNo}`, `Saved ${stpCode} calculation record to ${jobNo}`),
+      `${rec.id}${rec.locationNote ? ` · ${rec.locationNote}` : ''} · ${pass ? 'PASS' : 'REVIEW'}${signatureDataUrl ? tx(' · ✍️已簽署', ' · ✍️Signed') : ''}${normalizedPhotos?.length ? tx(` · 📷${normalizedPhotos.length}張壓縮相片已同步至 Google Drive · 05_User_Uploads`, ` · 📷${normalizedPhotos.length} compressed ${normalizedPhotos.length === 1 ? 'photo' : 'photos'} synced to Google Drive · 05_User_Uploads`) : ''}`,
       pass ? 'ok' : 'warn'
     );
     return rec;
@@ -1643,7 +1711,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       calcRecords: (prev.calcRecords || []).filter((c) => c.id !== id),
     }));
-    pushToast('已刪除現場計算紀錄', id, 'info');
+    pushToast(tx('已刪除現場計算紀錄', 'Deleted field calculation record'), id, 'info');
   };
 
   const batchUploadToDrive: AppContextType['batchUploadToDrive'] = async (items, onProgress, onFileProgress, signal) => {
@@ -1841,8 +1909,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
 
     pushToast(
-      `已批次上傳 ${items.length} 份檔案至 Google Drive`,
-      items.map((i) => i.fileName).slice(0, 3).join(', ') + (items.length > 3 ? ` 等 ${items.length} 份` : ''),
+      tx(`已批次上傳 ${items.length} 份檔案至 Google Drive`, `Batch uploaded ${items.length} ${items.length === 1 ? 'file' : 'files'} to Google Drive`),
+      items.map((i) => i.fileName).slice(0, 3).join(', ') + (items.length > 3 ? tx(` 等 ${items.length} 份`, ` and ${items.length - 3} more`) : ''),
       'ok'
     );
 
@@ -1872,7 +1940,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     setLastBatchSnapshot(null);
     pushToast(
-      `↩️ 已復原上次批次上傳（已移除 ${snap.uploadedFileIds.length} 份檔案）`,
+      tx(
+        `↩️ 已復原上次批次上傳 · 已移除 ${snap.uploadedFileIds.length} 份檔案`,
+        `↩️ Undid last batch upload · Removed ${snap.uploadedFileIds.length} ${snap.uploadedFileIds.length === 1 ? 'file' : 'files'}`
+      ),
       snap.uploadedFileNames.slice(0, 3).join(', '),
       'info'
     );
@@ -1884,7 +1955,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState(fresh);
     setLastBatchSnapshot(null);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-    pushToast('已重設示範資料', undefined, 'info');
+    pushToast(tx('已重設示範資料', 'Reset demo data'), undefined, 'info');
   };
 
   const localizedJobs = useMemo(() => (state.jobs || []).map((j) => localizeJob(j, lang)), [state.jobs, lang]);

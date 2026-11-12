@@ -298,7 +298,6 @@ export function mergeUnsyncedLocalIntoRemote(
       const wsUrlPick = pickControlledTestField(rT.worksheetUrl, lT.worksheetUrl, remoteHasUpdatedAt);
       const orderPick = pickControlledTestField(rT.orderFormUrl, lT.orderFormUrl, remoteHasUpdatedAt);
       const dailyPick = pickControlledTestField(rT.dailyRecordUrl, lT.dailyRecordUrl, remoteHasUpdatedAt);
-      const muPick = pickControlledTestField(rT.muTemplateUrl, lT.muTemplateUrl, remoteHasUpdatedAt);
 
       const staleRevOnRemote =
         (!rT.stpRev && !!lT.stpRev) ||
@@ -314,7 +313,6 @@ export function mergeUnsyncedLocalIntoRemote(
         wsUrlPick.upgradedFromLocal ||
         orderPick.upgradedFromLocal ||
         dailyPick.upgradedFromLocal ||
-        muPick.upgradedFromLocal ||
         staleRevOnRemote ||
         staleDateOnRemote;
 
@@ -331,6 +329,11 @@ export function mergeUnsyncedLocalIntoRemote(
         (!rT.keyParams?.length && !!lT.keyParams?.length) ||
         (!rT.versions?.length && !!lT.versions?.length);
 
+      const rawMergedFiles = filesMerge.list.length > 0 ? filesMerge.list : base.stpFiles || [];
+      const cleanMergedFiles = rawMergedFiles.filter(
+        (f) => !((f.id && f.id.endsWith('-mu')) || /\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`))
+      );
+
       testMap.set(lT.code, {
         ...base,
         stpPdfUrl: stpPdfPick.value,
@@ -344,12 +347,12 @@ export function mergeUnsyncedLocalIntoRemote(
         worksheetUrl: wsUrlPick.value,
         orderFormUrl: orderPick.value,
         dailyRecordUrl: dailyPick.value,
-        muTemplateUrl: muPick.value,
+        muTemplateUrl: undefined,
         keyParams: preferLocalArrays && lT.keyParams?.length ? lT.keyParams : base.keyParams,
         versions: preferLocalArrays && lT.versions?.length ? lT.versions : base.versions,
         equipmentTypes:
           preferLocalArrays && lT.equipmentTypes?.length ? lT.equipmentTypes : base.equipmentTypes,
-        stpFiles: filesMerge.list.length > 0 ? filesMerge.list : base.stpFiles,
+        stpFiles: cleanMergedFiles,
         calCerts: certsMerge.list.length > 0 ? certsMerge.list : base.calCerts,
       });
     }

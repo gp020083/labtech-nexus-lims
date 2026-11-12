@@ -339,29 +339,29 @@ export const MobileEquipmentView: React.FC = () => {
             type="button"
             onClick={() =>
               openPreviewDoc({
-                title: tx('FQS38 年度校準及內檢時間表', 'FQS38 Calibration Schedule'),
+                title: tx('年度校準及內檢時間表', 'Annual Calibration & Check Schedule'),
                 url: '/server-docs/forms/FQS38_Calibration_Verification_Schedule_260520.pdf',
-                fileName: 'FQS38_Calibration_Verification_Schedule_260520.pdf',
+                fileName: 'Calibration_Verification_Schedule_260520.pdf',
               })
             }
             className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileText className="h-3.5 w-3.5 text-slate-400" />
-            <span>FQS38</span>
+            <span>{tx('校準時間表', 'Cal Schedule')}</span>
           </button>
           <button
             type="button"
             onClick={() =>
               openPreviewDoc({
-                title: tx('FCC01 每月內檢紀錄 · 2026', 'FCC01 Monthly Check · 2026'),
+                title: tx('每月內檢紀錄 · 2026', 'Monthly Check Record · 2026'),
                 url: '/server-docs/forms/FCC01_Monthly_Check_Record_2026.pdf',
-                fileName: 'FCC01_Monthly_Check_Record_2026.pdf',
+                fileName: 'Monthly_Check_Record_2026.pdf',
               })
             }
             className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 font-bold text-slate-700 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileText className="h-3.5 w-3.5 text-slate-400" />
-            <span>FCC01</span>
+            <span>{tx('內檢紀錄', 'Check Record')}</span>
           </button>
           <span aria-hidden="true" className="w-2 shrink-0" />
         </div>

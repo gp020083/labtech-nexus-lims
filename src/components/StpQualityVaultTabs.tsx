@@ -415,14 +415,13 @@ export const QualityDocsVaultTable: React.FC<{
 }> = ({ mode = 'order_forms' }) => {
   const { openPreviewDoc } = useApp();
   const { lang, tx } = usePrefs();
-  const [cat, setCat] = useState<'cal_qc' | 'mu' | 'hoklas_org' | 'fqs49' | 'all_quality'>('cal_qc');
+  const [cat, setCat] = useState<'cal_qc' | 'hoklas_org' | 'personnel' | 'all_quality'>('cal_qc');
   const [q, setQ] = useState('');
 
   const counts = useMemo(() => {
     const calQc = SERVER_QUALITY_DOCS.filter((d) => d.category === 'cal_qc').length;
-    const mu = SERVER_QUALITY_DOCS.filter((d) => d.category === 'mu').length;
     const hoklasOrg = SERVER_QUALITY_DOCS.filter((d) => d.category === 'hoklas_org').length;
-    return { calQc, mu, hoklasOrg, all: calQc + mu + hoklasOrg };
+    return { calQc, hoklasOrg, all: calQc + hoklasOrg };
   }, []);
 
   const filtered = useMemo(() => {
@@ -432,7 +431,7 @@ export const QualityDocsVaultTable: React.FC<{
       if (mode === 'daily_records' && d.category !== 'daily_record') return false;
       if (mode === 'quality_forms') {
         if (d.category === 'order_form' || d.category === 'daily_record') return false;
-        if (cat !== 'all_quality' && cat !== 'fqs49' && d.category !== cat) return false;
+        if (cat !== 'all_quality' && cat !== 'personnel' && d.category !== cat) return false;
       }
       if (!kw) return true;
       return `${d.code} ${d.titleZh} ${d.titleEn} ${d.testCode || ''} ${d.format}`.toLowerCase().includes(kw);
@@ -441,9 +440,8 @@ export const QualityDocsVaultTable: React.FC<{
 
   const qualityCats: [typeof cat, string][] = [
     ['cal_qc', tx(`1. 儀器校準、月檢及借還表格 · ${counts.calQc}`, `1. Cal, Monthly & Loan Forms · ${counts.calQc}`)],
-    ['mu', tx(`2. MU 測量不確定度及結構驗算 · ${counts.mu}`, `2. MU & Setup Checks · ${counts.mu}`)],
-    ['hoklas_org', tx(`3. HOKLAS 298、架構及工程履歷 · ${counts.hoklasOrg}`, `3. HOKLAS 298, Org & Job Refs · ${counts.hoklasOrg}`)],
-    ['fqs49', tx(`4. FQS49 授權簽署人矩陣 · ${FQS49_MATRIX.length}`, `4. FQS49 Signatories · ${FQS49_MATRIX.length}`)],
+    ['hoklas_org', tx(`2. HOKLAS 298、架構及工程履歷 · ${counts.hoklasOrg}`, `2. HOKLAS 298, Org & Job Refs · ${counts.hoklasOrg}`)],
+    ['personnel', tx(`3. 授權簽署人及操作員名單 · ${FQS49_MATRIX.length}`, `3. Signatories & Operators · ${FQS49_MATRIX.length}`)],
     ['all_quality', tx(`全部體系 PDF · ${counts.all}`, `All Quality PDFs · ${counts.all}`)],
   ];
 
@@ -467,10 +465,10 @@ export const QualityDocsVaultTable: React.FC<{
             onChange={(e) => setQ(e.target.value)}
             placeholder={
               mode === 'order_forms'
-                ? tx('搜尋 FQS08 測試委託單編號或測試項目 KD / SO / FC+BL / PO / PLT / VC...', 'Search FQS08 Test Order Form...')
+                ? tx('搜尋測試委託單或測試項目 KD / SO / FC+BL / PO / PLT / VC...', 'Search Test Order Forms...')
                 : mode === 'daily_records'
-                ? tx('搜尋 FQS09 現場每日測試紀錄表編號或測試項目...', 'Search FQS09 Daily Site Record...')
-                : tx('搜尋校準時間表 FQS38、月檢 FCC01、借還表 FQS50、MU 或 HOKLAS 證書...', 'Search Cal, Monthly Check, MU or HOKLAS PDFs...')
+                ? tx('搜尋現場每日測試紀錄表或測試項目...', 'Search Daily Site Records...')
+                : tx('搜尋校準時間表、每月內檢、借還登記表或 HOKLAS 證書...', 'Search Calibration Schedule, Monthly Check, Loan Register or HOKLAS PDFs...')
             }
             className="min-h-[44px] w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-xs sm:text-sm outline-none focus:border-brand shadow-xs"
           />
@@ -493,13 +491,13 @@ export const QualityDocsVaultTable: React.FC<{
         ) : (
           <div className="text-[11px] font-bold text-slate-500">
             {mode === 'order_forms'
-              ? tx('點擊任何一列即可預覽及下載 FQS08 委託單 PDF', 'Click any row to preview or download FQS08 Order Form PDF')
-              : tx('點擊任何一列即可預覽及下載 FQS09 現場每日紀錄 PDF', 'Click any row to preview or download FQS09 Daily Record PDF')}
+              ? tx('點擊任何一列即可預覽及下載測試委託單 PDF', 'Click any row to preview or download Test Order Form PDF')
+              : tx('點擊任何一列即可預覽及下載現場每日紀錄 PDF', 'Click any row to preview or download Daily Site Record PDF')}
           </div>
         )}
       </div>
 
-      {mode === 'quality_forms' && cat === 'fqs49' ? (
+      {mode === 'quality_forms' && cat === 'personnel' ? (
         <PersonnelMatrixTable />
       ) : (
         <>
@@ -555,10 +553,10 @@ export const QualityDocsVaultTable: React.FC<{
                   <th className="w-44 px-4 py-3">{tx('文件編號', 'Code')}</th>
                   <th className="px-3 py-3">
                     {mode === 'order_forms'
-                      ? tx('測試委託單範本名稱', 'FQS08 Test Order Form Title')
+                      ? tx('測試委託單範本名稱', 'Test Order Form Title')
                       : mode === 'daily_records'
-                      ? tx('現場每日測試紀錄表名稱', 'FQS09 Daily Site Record Title')
-                      : tx('品質體系、校準及 MU 文件名稱', 'Quality, Calibration & MU Document Title')}
+                      ? tx('現場每日測試紀錄表名稱', 'Daily Site Record Title')
+                      : tx('品質體系及校準文件名稱', 'Quality & Calibration Document Title')}
                   </th>
                   <th className="w-24 px-3 py-3">{tx('關聯項目', 'Test')}</th>
                   <th className="w-28 px-3 py-3">{tx('修訂日期', 'Rev Date')}</th>
@@ -631,12 +629,12 @@ export const PersonnelMatrixTable: React.FC = () => {
           <Users className="h-4 w-4 text-emerald-700 shrink-0" />
           <div>
             <div className="font-extrabold text-emerald-900">
-              {tx('FQS49 授權簽署人及合資格操作員矩陣', 'FQS49 Approved Signatories & Qualified Operators Matrix')}
+              {tx('授權簽署人及合資格操作員名單', 'Authorized Signatories & Qualified Operators')}
             </div>
             <div className="mt-0.5 text-emerald-800">
               {tx(
-                '資料同步自品質文件 FQS49 2026-03-23 及 HOKLAS 298 認可範圍證書 Issue 2026-07-24。',
-                'Synced from FQS49 dated 23 Mar 2026 and HOKLAS 298 Scope of Accreditation dated 24 Jul 2026.'
+                '資料同步自合資格人員名單 2026-03-23 及 HOKLAS 298 認可範圍證書 Issue 2026-07-24。',
+                'Synced from Qualified Personnel List dated 23 Mar 2026 and HOKLAS 298 Scope of Accreditation dated 24 Jul 2026.'
               )}
             </div>
           </div>
@@ -658,13 +656,14 @@ export const PersonnelMatrixTable: React.FC = () => {
             type="button"
             onClick={() =>
               openPreviewDoc({
-                title: tx('FQS49 合資格操作員及授權簽署人名單', 'FQS49 List of Qualified Operators & Approved Signatories'),
+                title: tx('合資格操作員及授權簽署人名單', 'List of Qualified Operators & Approved Signatories'),
                 url: '/server-docs/forms/FQS49_List_of_Qualified_Operator_260323.pdf',
+                fileName: 'List_of_Qualified_Operators_260323.pdf',
               })
             }
             className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-2 font-bold text-emerald-900 hover:bg-emerald-50 cursor-pointer"
           >
-            <Eye className="h-3.5 w-3.5" /> {tx('預覽 FQS49 名單', 'Preview FQS49')}
+            <Eye className="h-3.5 w-3.5" /> {tx('預覽人員名單', 'Preview Personnel List')}
           </button>
         </div>
       </div>

@@ -42,7 +42,7 @@ export const EquipmentMobileList: React.FC<EquipmentMobileListProps> = ({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="rounded-lg bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-extrabold text-white whitespace-nowrap">{eq.code}</span>
                 {tags.map((tg) => <span key={tg} className="rounded bg-brand-wash px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-brand-deep">{tg}</span>)}
-                {eq.monthlyCheck && <span className="rounded bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700">FCC01</span>}
+                {eq.monthlyCheck && <span className="rounded bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700">{tx('每月內檢', 'Monthly')}</span>}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <Badge tone={cal.kind}>{cal.label}</Badge>

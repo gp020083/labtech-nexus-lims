@@ -258,7 +258,7 @@ export const TestRecordDetailModal: React.FC<{
                       <Badge tone={liveRecord.worksOrderAttachment ? 'ok' : 'info'}>
                         {liveRecord.worksOrderAttachment
                           ? tx('已上載正本', 'Uploaded')
-                          : tx('標準 FQS08 委託單', 'Standard FQS08')}
+                          : tx('標準委託單', 'Standard Order Form')}
                       </Badge>
                     </div>
                     <div className="text-[11px] text-slate-500">
@@ -291,18 +291,15 @@ export const TestRecordDetailModal: React.FC<{
                         type="button"
                         onClick={() =>
                           openPreviewDoc({
-                            title: `FQS08 · Works Order / Test Request Form · ${refNo}`,
+                            title: `${tx('測試委託單', 'Works Order / Test Request Form')} · ${refNo}`,
                             subtitle: `${liveRecord.jobNo} · WO: ${liveRecord.worksOrderNo || '—'} · Client: ${liveRecord.clientName || matchedJob?.client || '—'}`,
                             url: matchedTest?.orderFormUrl || '/server-docs/forms/FQS08_Order_Form_Test_Request.pdf',
-                            fileName:
-                              (matchedTest?.orderFormUrl || '/server-docs/forms/FQS08_Order_Form_Test_Request.pdf')
-                                .split('/')
-                                .pop() || 'FQS08_Order_Form.pdf',
+                            fileName: 'Test_Order_Form.pdf',
                           })
                         }
                         className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
                       >
-                        <FileText className="h-3.5 w-3.5 text-brand" /> {tx('預覽 FQS08 委託單', 'Preview FQS08 Order Form')}
+                        <FileText className="h-3.5 w-3.5 text-brand" /> {tx('預覽委託單', 'Preview Order Form')}
                       </button>
                     )}
                     <input
