@@ -264,7 +264,7 @@ export const EVENT_EN_MAP: Record<string, { title: string; site: string; notes: 
   'ev-270116-po': { title: 'Point Load Jan 2027 Refresher Training · Session 1', site: 'Depot Testing Yard', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Depot | Trainer: Peter Chu | Operators: Peter Chu, Kim, Law Cheuk Yin.' },
   'ev-270121-kd': { title: 'Koden Jan 2027 Refresher Session · Tai Hang Sai', site: 'Tai Hang Sai · NKIL 6654', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Tai Hang Sai | Trainer: Lin Chung Kit | Operators: Lin Chung Kit, Ben, Brian.' },
   'ev-270123-po': { title: 'Point Load Jan 2027 Refresher Training · Session 2', site: 'Depot Testing Yard', notes: 'Training Schedule All Test: 09:00–12:00 Training | Site: Depot | Trainer: Ben | Operators: Peter Chu, Kim, Law Cheuk Yin.' },
-  'ev-270128-cal': { title: 'Jan/Feb Batch External Calibration · Load Cell, Dial Gauge & Point Load Tester', site: 'HOKLAS Calibration Lab', notes: 'Dispatch instruments due late Jan / early Feb: LT-LC-01 due 1/28, LT-DG-01 due 2/01, LT-PO-02 & LT-PL-01~04 due 2/05.' },
+  'ev-270128-cal': { title: 'Jan/Feb Batch External Calibration · Load Cell, Dial Gauge & Point Load Tester', site: 'HOKLAS Calibration Lab', notes: 'Dispatch instruments due late Jan / early Feb: LT-LC-01 due 1/28, LT-DG-01 & LT-PL-01~04 due 2/01, LT-PO-02 due 2/05.' },
 };
 
 export function localizeDocType(dt: string | undefined, lang: 'zh' | 'en'): string | undefined {

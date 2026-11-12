@@ -215,6 +215,7 @@ export const REAL_TESTS_PART1: TestMethodItem[] = [
     calCerts: [
       { id: 'sc-po-1', fileName: 'Calibration Certificate - Point Load Tester_LT-PO-02_270205.pdf', fileSize: '84 KB', eqCode: 'LT-PO-02', dueDate: '2027-02-05', calLab: 'HOKLAS Cal Lab', uploadedBy: 'Chu Lap Man, Raymond', uploadedAt: '2026-02-26', serverPath: '10.1 Calibration Certificate\\LT-PO-02', dataUrl: `${C}CalCert_Point_Load_Tester_LT-PO-02_270205.pdf` },
       { id: 'sc-po-2', fileName: 'Calibration Certificate - Load Cell_LT-LC-01_270128.pdf', fileSize: '1,082 KB', eqCode: 'LT-LC-01', dueDate: '2027-01-28', calLab: 'HOKLAS Cal Lab', uploadedBy: 'Chu Lap Man, Raymond', uploadedAt: '2026-04-12', serverPath: '10.1 Calibration Certificate\\LT-LC-01', dataUrl: `${C}CalCert_Load_Cell_LT-LC-01_270128.pdf` },
+      { id: 'sc-po-3', fileName: 'Calibration Certificate - Conical Platen_LT-PL-01_270201.pdf', fileSize: 'PDF', eqCode: 'LT-PL-01', dueDate: '2027-02-01', calLab: 'ETS-Testconsult Ltd.', uploadedBy: 'Chu Lap Man, Raymond', uploadedAt: '2026-02-05', serverPath: '10.1 Calibration Certificate\\LT-PL-01', dataUrl: '/server-docs/calcerts/CalCert_Conical_Platen_LT-PL-01_270201.pdf' },
     ],
   },
   {

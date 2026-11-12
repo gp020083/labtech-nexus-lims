@@ -45,6 +45,16 @@ export function getEquipmentCalStatus(eq: EquipmentItem, today = REF_TODAY, lang
   }
   const mismatch = !!(eq.certDue && isValidIsoDate(eq.due) && eq.certDue.slice(0, 7) !== eq.due.slice(0, 7));
   if (!isValidIsoDate(eq.due)) {
+    if ((eq.req || '').trim().toUpperCase().startsWith('E')) {
+      return {
+        kind: 'bad',
+        label: en ? 'Pending Ext. Cal' : '待續外校',
+        mismatch: false,
+        disposed: false,
+        effectiveDue: eq.due || 'NA',
+        canUseInTest: false,
+      };
+    }
     return {
       kind: 'mute',
       label: eq.req === 'Internal Check' ? 'Internal Check' : en ? 'No Ext. Cal' : '免外校',

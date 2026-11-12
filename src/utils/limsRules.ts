@@ -65,12 +65,17 @@ export function evaluateCheckoutCompliance(
   }
 
   if (!cal.canUseInTest || cal.kind === 'bad') {
+    const isPendingExt = !isValidIsoDate(eq.due);
     return {
       level: 'blocked',
-      titleZh: `🚨 HOKLAS 合規攔截：外校證書已過期（Due: ${eq.due}）`,
-      titleEn: `🚨 HOKLAS Compliance Block: Calibration Overdue (Due: ${eq.due})`,
-      detailZh: '按 HOKLAS 298 品質手冊，過期未校準之儀器不得用於認可現場測試。如僅借出作送檢外校或內部非認可核查，請勾選豁免並填寫原因。',
-      detailEn: 'Overdue instruments cannot be used for HOKLAS accredited tests. Tick override below only if dispatching for external calibration or non-accredited check.',
+      titleZh: isPendingExt
+        ? `🚨 HOKLAS 合規攔截：尚未完成有效外校 · Due: ${eq.due || 'NA'}`
+        : `🚨 HOKLAS 合規攔截：外校證書已過期 · Due: ${eq.due}`,
+      titleEn: isPendingExt
+        ? `🚨 HOKLAS Compliance Block: Pending External Calibration · Due: ${eq.due || 'NA'}`
+        : `🚨 HOKLAS Compliance Block: Calibration Overdue · Due: ${eq.due}`,
+      detailZh: '按 HOKLAS 298 品質手冊，過期或尚未完成有效外校之儀器不得用於認可現場測試。如僅借出作送檢外校或內部非認可核查，請勾選豁免並填寫原因。',
+      detailEn: 'Overdue or uncalibrated instruments cannot be used for HOKLAS accredited tests. Tick override below only if dispatching for external calibration or non-accredited check.',
       requiresOverride: true,
       returnExceedsCalDue,
     };
