@@ -72,7 +72,7 @@ export const NewEquipmentModal: React.FC<{ onClose: () => void }> = ({ onClose }
       inUse: 'Y',
       tests: tags.join(' + ') || '—',
       testTags: tags,
-      req: '12 個月校驗',
+      req: tx('12 個月校驗', '12-Month Cal'),
       last: '2026-11-06',
       due,
       certDue: due,

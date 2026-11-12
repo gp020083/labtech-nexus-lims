@@ -393,7 +393,7 @@ export const JobDetailDrawer: React.FC<{
                               )}
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <Badge tone={rec.pass ? 'ok' : 'warn'}>{rec.pass ? 'PASS 合規' : 'REVIEW'}</Badge>
+                              <Badge tone={rec.pass ? 'ok' : 'warn'}>{rec.pass ? tx('PASS 合規', 'PASS Compliant') : tx('REVIEW 需覆核', 'REVIEW')}</Badge>
                             </div>
                           </div>
 

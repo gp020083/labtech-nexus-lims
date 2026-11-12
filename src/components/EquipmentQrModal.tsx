@@ -314,7 +314,7 @@ export const EquipmentQrModal: React.FC<{
               {cameraActive && (
                 <div className="rounded-2xl border border-brand/40 bg-slate-950 p-3 text-white space-y-2">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-bold text-emerald-400">📷 請將鏡頭對準器材上的 Labtech QR 標籤</span>
+                    <span className="font-bold text-emerald-400">{tx('📷 請將鏡頭對準器材上的 Labtech QR 標籤', '📷 Point camera at the Labtech QR label on the instrument')}</span>
                     <button
                       type="button"
                       onClick={() => {

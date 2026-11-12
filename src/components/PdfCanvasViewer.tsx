@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ZoomIn, ZoomOut, Maximize2, Loader2, AlertTriangle } from 'lucide-react';
+import { usePrefs } from '../prefs';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 /**
@@ -119,6 +120,7 @@ export const PdfCanvasViewer: React.FC<{
   onError?: (err: Error) => void;
   labels?: { loading: string; failed: string };
 }> = ({ src, onError, labels }) => {
+  const { tx } = usePrefs();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -177,7 +179,7 @@ export const PdfCanvasViewer: React.FC<{
     <div className="flex h-full flex-col">
       {pdf && (
         <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600">
-          <span className="tabular-nums">{pdf.numPages} 頁</span>
+          <span className="tabular-nums">{tx(`${pdf.numPages} 頁`, `${pdf.numPages} ${pdf.numPages === 1 ? 'page' : 'pages'}`)}</span>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} className="rounded-lg p-1.5 hover:bg-slate-100 cursor-pointer" aria-label="Zoom out">
               <ZoomOut className="h-4 w-4" />

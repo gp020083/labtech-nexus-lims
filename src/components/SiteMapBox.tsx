@@ -92,11 +92,12 @@ export function buildPinnedGoogleMapsUrl(job: JobItem): string {
   if (matched) {
     return `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
   }
-  const rawAddr = (job.mapAddress || job.site || job.shortName || '香港')
+  const rawAddr = (job.mapAddress || job.site || job.shortName || 'Hong Kong')
     .replace(/\([^)]*\)/g, '')
     .replace(/（[^）]*）/g, '')
     .trim();
-  return `https://www.google.com/maps?q=${encodeURIComponent(`${rawAddr}, 香港`)}`;
+  const regionSuffix = /[\u4e00-\u9fff]/.test(rawAddr) ? '香港' : 'Hong Kong';
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${rawAddr}, ${regionSuffix}`)}`;
 }
 
 function computeTileGrid(lat: number, lng: number, z: number) {
@@ -120,7 +121,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
   const [zoom, setZoom] = useState(17);
   const [viewMode, setViewMode] = useState<'google_embed' | 'street_tiles'>('google_embed');
 
-  const addr = job.mapAddress || job.site || job.shortName || '香港';
+  const addr = job.mapAddress || job.site || job.shortName || tx('香港', 'Hong Kong');
   const { lat, lng, matched } = resolveJobCoords(job);
   const previewZ = 16;
   const preview = computeTileGrid(lat, lng, previewZ);
@@ -129,7 +130,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
 
   const embedQuery = matched
     ? `${lat.toFixed(6)},${lng.toFixed(6)}`
-    : `${addr.replace(/\([^)]*\)/g, '').trim()}, 香港`;
+    : `${addr.replace(/\([^)]*\)/g, '').trim()}, ${tx('香港', 'Hong Kong')}`;
   const googleEmbedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(embedQuery)}&z=${zoom}&hl=${lang === 'en' ? 'en' : 'zh-TW'}&output=embed`;
 
   return (
@@ -148,7 +149,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
             setExpanded(true);
           }
         }}
-        title={`點擊放大檢視地圖：${addr}`}
+        title={tx(`點擊放大檢視地圖：${addr}`, `Click to zoom map: ${addr}`)}
         className="group relative block overflow-hidden rounded-xl border border-line bg-[#ebe8e1] shadow-2xs transition hover:border-brand hover:shadow-md cursor-zoom-in select-none"
       >
         <div className={`relative w-full ${heightClass} overflow-hidden`}>
@@ -192,7 +193,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            title="在新分頁打開 Google Maps 並插針 (Pin) 此地盤位置"
+            title={tx('在新分頁打開 Google Maps 並插針此地盤位置', 'Open Google Maps in new tab with pinned site location')}
             className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-slate-900/92 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition hover:bg-[#1d4ed8] hover:scale-[1.03] cursor-pointer"
           >
             <Navigation className="h-3 w-3 text-blue-300" />
@@ -236,7 +237,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                   <span>📍 {addr}</span>
                   <span className="font-mono text-[11px] text-ink-faint">
-                    ({lat.toFixed(5)}°N, {lng.toFixed(5)}°E)
+                    {lat.toFixed(5)}°N, {lng.toFixed(5)}°E
                   </span>
                 </div>
               </div>
@@ -252,7 +253,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
                         : 'text-ink-soft hover:text-ink'
                     }`}
                   >
-                    {tx('互動地圖 (Pin)', 'Interactive Map (Pin)')}
+                    {tx('互動地圖 · Pin', 'Interactive Map · Pin')}
                   </button>
                   <button
                     type="button"
@@ -275,7 +276,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f172a] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-brand transition"
                 >
                   <Navigation className="h-3.5 w-3.5 text-blue-300" />
-                  <span>{tx('打開 Google Maps (Pin)', 'Open Google Maps (Pin)')}</span>
+                  <span>{tx('打開 Google Maps · Pin', 'Open Google Maps · Pin')}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
 
@@ -295,7 +296,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
               {viewMode === 'google_embed' ? (
                 <iframe
                   key={`${embedQuery}-${zoom}`}
-                  title={`地盤位置地圖 - ${job.shortName}`}
+                  title={tx(`地盤位置地圖 - ${job.shortName}`, `Site Location Map - ${job.shortName}`)}
                   src={googleEmbedSrc}
                   className="h-full w-full border-0"
                   loading="lazy"
@@ -341,7 +342,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
                   type="button"
                   onClick={() => setZoom((z) => Math.min(19, z + 1))}
                   className="flex items-center justify-center p-2.5 text-ink hover:bg-brand-wash hover:text-brand cursor-pointer border-b border-line"
-                  title="放大 (Zoom In)"
+                  title={tx('放大地圖', 'Zoom In')}
                 >
                   <ZoomIn className="h-4 w-4" />
                 </button>
@@ -352,7 +353,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
                   type="button"
                   onClick={() => setZoom((z) => Math.max(13, z - 1))}
                   className="flex items-center justify-center p-2.5 text-ink hover:bg-brand-wash hover:text-brand cursor-pointer border-t border-line"
-                  title="縮小 (Zoom Out)"
+                  title={tx('縮小地圖', 'Zoom Out')}
                 >
                   <ZoomOut className="h-4 w-4" />
                 </button>
@@ -363,7 +364,7 @@ export const SiteMapBox: React.FC<{ job: JobItem; heightClass?: string }> = ({
               <div>
                 <span className="font-semibold text-ink">{tx('Project：', 'Project: ')}</span>
                 <span>{job.project}</span>
-                {job.remark && <span className="ml-2 text-ink-faint">（{tx('備註', 'Note')}: {job.remark}）</span>}
+                {job.remark && <span className="ml-2 text-ink-faint">· {tx('備註', 'Note')}: {job.remark}</span>}
               </div>
               <span className="text-[11px] text-ink-faint">
                 Scope: {job.scope}

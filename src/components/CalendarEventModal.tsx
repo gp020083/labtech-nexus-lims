@@ -190,7 +190,7 @@ export const CalendarEventModal: React.FC<{
           {fqsCheck.doubleBookedStaff.length > 0 && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-bold text-rose-800">
               🚨 {tx('同日排程撞期提示：', 'Same-day schedule conflict: ')}
-              {fqsCheck.doubleBookedStaff.map((d) => `${d.name.split(',')[1]?.trim() || d.name} (${d.conflictTitle})`).join('；')}
+              {fqsCheck.doubleBookedStaff.map((d) => `${d.name.split(',')[1]?.trim() || d.name} · ${d.conflictTitle}`).join(tx('；', ' ; '))}
             </div>
           )}
 

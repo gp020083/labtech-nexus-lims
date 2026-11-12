@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { usePrefs } from '../prefs';
 
 const collator = new Intl.Collator('zh-Hant-HK', {
   numeric: true,
@@ -42,7 +43,13 @@ function extractCellSortValue(row: HTMLTableRowElement, colIdx: number): { empty
   };
 }
 
-function updateHeaderIndicators(theadRow: HTMLTableRowElement, activeCol: number, dir: 'asc' | 'desc' | null) {
+function updateHeaderIndicators(
+  theadRow: HTMLTableRowElement,
+  activeCol: number,
+  dir: 'asc' | 'desc' | null,
+  lang: 'zh' | 'en'
+) {
+  const sortHint = lang === 'en' ? 'Click to toggle ascending / descending sort' : '點擊切換升序 / 降序排列';
   Array.from(theadRow.cells).forEach((th, idx) => {
     if (th.getAttribute('data-sortable-th') !== 'true') {
       th.setAttribute('data-sortable-th', 'true');
@@ -53,8 +60,9 @@ function updateHeaderIndicators(theadRow: HTMLTableRowElement, activeCol: number
     if (th.getAttribute('data-col-idx') !== idxStr) {
       th.setAttribute('data-col-idx', idxStr);
     }
-    if (!th.getAttribute('title')) {
-      th.setAttribute('title', '點擊切換升序 / 降序排列 (Click to sort)');
+    if (!th.getAttribute('title') || th.getAttribute('data-sort-title-managed') === 'true') {
+      th.setAttribute('title', sortHint);
+      th.setAttribute('data-sort-title-managed', 'true');
     }
 
     let badge = th.querySelector<HTMLElement>('[data-sort-indicator="true"]');
@@ -126,6 +134,7 @@ function sortTableBody(table: HTMLTableElement, colIdx: number, dir: 'asc' | 'de
 }
 
 export const GlobalTableSortController: React.FC = () => {
+  const { lang } = usePrefs();
   useEffect(() => {
     const stateMap = new WeakMap<HTMLTableElement, TableSortState>();
     let rafId: number | null = null;
@@ -153,15 +162,15 @@ export const GlobalTableSortController: React.FC = () => {
           const prev = stateMap.get(table);
           if (prev && prev.headerSig !== sig) {
             stateMap.delete(table);
-            updateHeaderIndicators(theadRow, -1, null);
+            updateHeaderIndicators(theadRow, -1, null, lang);
           } else if (prev) {
-            updateHeaderIndicators(theadRow, prev.colIdx, prev.dir);
+            updateHeaderIndicators(theadRow, prev.colIdx, prev.dir, lang);
             if (prev.rowCount !== rowCount) {
               sortTableBody(table, prev.colIdx, prev.dir);
               prev.rowCount = tbody.rows.length;
             }
           } else {
-            updateHeaderIndicators(theadRow, -1, null);
+            updateHeaderIndicators(theadRow, -1, null, lang);
           }
         });
       } finally {
@@ -194,7 +203,7 @@ export const GlobalTableSortController: React.FC = () => {
 
       observer?.disconnect();
       try {
-        updateHeaderIndicators(theadRow, colIdx, nextDir);
+        updateHeaderIndicators(theadRow, colIdx, nextDir, lang);
         sortTableBody(table, colIdx, nextDir);
         stateMap.set(table, { colIdx, dir: nextDir, headerSig: sig, rowCount: tbody.rows.length });
       } finally {
@@ -211,7 +220,7 @@ export const GlobalTableSortController: React.FC = () => {
       observer?.disconnect();
       document.removeEventListener('click', handleClick, true);
     };
-  }, []);
+  }, [lang]);
 
   return null;
 };

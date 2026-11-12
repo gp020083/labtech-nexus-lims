@@ -25,6 +25,7 @@ import {
   formatSessionDuration,
 } from '../utils/batchUpload';
 import { resolveDocLink } from '../driveDocs';
+import { localizeDocType } from '../data/enTranslations';
 import {
   X,
   Cloud,
@@ -1320,9 +1321,9 @@ export const DriveSyncModal: React.FC<{ open: boolean; onClose: () => void }> = 
                                 onChange={(e) => updateSingleCollisionResolution(item.id, e.target.value as CollisionResolution)}
                                 className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-extrabold text-amber-900"
                               >
-                                <option value="overwrite">🔄 Overwrite (覆蓋)</option>
-                                <option value="keep_both">📑 Keep Both (保留兩者)</option>
-                                <option value="skip">⏭️ Skip (略過)</option>
+                                <option value="overwrite">{tx('🔄 覆蓋現有檔案', '🔄 Overwrite')}</option>
+                                <option value="keep_both">{tx('📑 保留兩者', '📑 Keep Both')}</option>
+                                <option value="skip">{tx('⏭️ 略過', '⏭️ Skip')}</option>
                               </select>
                             )}
 
@@ -1530,7 +1531,7 @@ export const DriveSyncModal: React.FC<{ open: boolean; onClose: () => void }> = 
                                 title: df.fileName,
                                 url: df.dataUrl!,
                                 fileName: df.fileName,
-                                subtitle: `${df.docType} · ${df.serverPath}`,
+                                subtitle: `${localizeDocType(df.docType, lang) || df.docType} · ${df.serverPath}`,
                               })
                             }
                             className="inline-flex items-center gap-1 rounded-lg bg-brand-wash px-2.5 py-1 font-bold text-brand-deep hover:bg-brand hover:text-white cursor-pointer"

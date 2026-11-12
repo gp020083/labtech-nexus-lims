@@ -92,7 +92,7 @@ export const EquipmentCheckoutModal: React.FC<{
     const job = jobs.find((j) => j.no === jobNo);
     const siteLocation =
       customSite.trim() ||
-      (job ? `${job.shortName} · ${job.companyProjNo}` : '地盤現場');
+      (job ? `${job.shortName} · ${job.companyProjNo}` : tx('地盤現場', 'Project Site'));
 
     const finalRemark = compliance.requiresOverride
       ? `[HOKLAS Override] ${remark.trim()}`
