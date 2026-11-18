@@ -4,10 +4,20 @@ const DB_PATH = 'db/labtech_state_v2.json';
 const CFG_PATH = 'db/gdrive_config.json';
 const API_SECRET = 'labtech-gdrive-2026';
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
 const NO_STORE_HEADERS = {
+  ...CORS_HEADERS,
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
 };
+
+export async function OPTIONS(): Promise<Response> {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
 
 function jsonRes(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: NO_STORE_HEADERS });
@@ -42,6 +52,7 @@ export async function GET(request: Request): Promise<Response> {
       return new Response(fileRes.stream as ReadableStream, {
         status: 200,
         headers: {
+          ...CORS_HEADERS,
           'Content-Type': fileRes.blob.contentType || 'application/octet-stream',
           'Content-Disposition': `inline; filename="${encodeURIComponent(rawName)}"`,
           'Cache-Control': 'private, max-age=3600',

@@ -1,15 +1,25 @@
 export const GDRIVE_URL_STORAGE_KEY = 'labtech_gdrive_webapp_url';
+export const PRODUCTION_ORIGIN = 'https://labtech-nexus-lims.vercel.app';
 export const BUILTIN_CLOUD_API_URL = '/api/db';
+export const FALLBACK_GDRIVE_WEBAPP_URL =
+  'https://script.google.com/macros/s/AKfycbzeBLVjvzuCjTbdGObsYoB9ka5EHYFSkRe7-vVlsmIveG9z0IT5s-6Pkl0x3Nsxt_A/exec';
 export const DEFAULT_GDRIVE_WEBAPP_URL =
   ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_GDRIVE_WEBAPP_URL) || '';
 export const GDRIVE_API_SECRET = 'labtech-gdrive-2026';
+
+export function resolveCloudApiUrl(): string {
+  if (typeof window === 'undefined' || window.location.hostname.endsWith('.vercel.app')) {
+    return BUILTIN_CLOUD_API_URL;
+  }
+  return `${PRODUCTION_ORIGIN}${BUILTIN_CLOUD_API_URL}`;
+}
 
 export function getCustomDriveWebAppUrl(): string {
   try {
     const saved = localStorage.getItem(GDRIVE_URL_STORAGE_KEY);
     if (saved && saved.trim().startsWith('https://script.google.com/')) return saved.trim();
   } catch {}
-  return DEFAULT_GDRIVE_WEBAPP_URL.trim();
+  return DEFAULT_GDRIVE_WEBAPP_URL.trim() || FALLBACK_GDRIVE_WEBAPP_URL;
 }
 
 export function getConfiguredDriveWebAppUrl(): string {
@@ -26,8 +36,9 @@ export function setConfiguredDriveWebAppUrl(url: string): void {
 
 export async function saveServerDriveWebAppUrl(url: string): Promise<{ ok: boolean; driveConnected?: boolean; driveSynced?: boolean }> {
   setConfiguredDriveWebAppUrl(url);
+  const apiUrl = resolveCloudApiUrl();
   try {
-    const res = await fetch(BUILTIN_CLOUD_API_URL, {
+    const res = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json;charset=utf-8' },
       body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'setDriveUrl', driveUrl: url.trim() }),
@@ -46,27 +57,19 @@ export interface CloudDbLoadResult<T> {
   state?: T;
 }
 
-function isBuiltinServerlessAvailable(): boolean {
-  if (typeof window === 'undefined') return true;
-  const host = window.location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1') return false;
-  return true;
-}
-
 export async function fetchDriveDbState<T>(): Promise<CloudDbLoadResult<T> | null> {
-  if (isBuiltinServerlessAvailable()) {
-    try {
-      const res = await fetch(
-        `${BUILTIN_CLOUD_API_URL}?action=loadDb&secret=${encodeURIComponent(GDRIVE_API_SECRET)}&_t=${Date.now()}`,
-        { method: 'GET', cache: 'no-store' }
-      );
-      if (res.ok) {
-        const data = (await res.json()) as CloudDbLoadResult<T>;
-        if (data?.driveUrl) setConfiguredDriveWebAppUrl(data.driveUrl);
-        if (data?.ok) return data;
-      }
-    } catch {}
-  }
+  const apiUrl = resolveCloudApiUrl();
+  try {
+    const res = await fetch(
+      `${apiUrl}?action=loadDb&secret=${encodeURIComponent(GDRIVE_API_SECRET)}&_t=${Date.now()}`,
+      { method: 'GET', cache: 'no-store' }
+    );
+    if (res.ok) {
+      const data = (await res.json()) as CloudDbLoadResult<T>;
+      if (data?.driveUrl) setConfiguredDriveWebAppUrl(data.driveUrl);
+      if (data?.ok) return data;
+    }
+  } catch {}
 
   const customUrl = getCustomDriveWebAppUrl();
   if (!customUrl) return null;
@@ -84,27 +87,26 @@ export async function saveDriveDbState(state: unknown): Promise<{ ok: boolean; r
   const clean = stripInlineBase64FromState(state);
   const bodyStr = JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'saveDb', state: clean });
   const canKeepAlive = bodyStr.length < 58000;
+  const apiUrl = resolveCloudApiUrl();
 
   let primaryOk = false;
   let rev: number | undefined;
   let updatedAt: string | undefined;
 
-  if (isBuiltinServerlessAvailable()) {
-    try {
-      const res = await fetch(BUILTIN_CLOUD_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json;charset=utf-8' },
-        body: bodyStr,
-        keepalive: canKeepAlive,
-      });
-      if (res.ok) {
-        const out = (await res.json()) as { ok: boolean; rev?: number; updatedAt?: string };
-        primaryOk = !!out?.ok;
-        rev = out?.rev;
-        updatedAt = out?.updatedAt;
-      }
-    } catch {}
-  }
+  try {
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json;charset=utf-8' },
+      body: bodyStr,
+      keepalive: canKeepAlive,
+    });
+    if (res.ok) {
+      const out = (await res.json()) as { ok: boolean; rev?: number; updatedAt?: string };
+      primaryOk = !!out?.ok;
+      rev = out?.rev;
+      updatedAt = out?.updatedAt;
+    }
+  } catch {}
 
   const customUrl = getCustomDriveWebAppUrl();
   if (customUrl && !primaryOk) {
@@ -114,8 +116,6 @@ export async function saveDriveDbState(state: unknown): Promise<{ ok: boolean; r
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: bodyStr,
     }).catch(() => {});
-    primaryOk = true;
-  } else if (!isBuiltinServerlessAvailable() && !customUrl) {
     primaryOk = true;
   }
 
@@ -136,22 +136,21 @@ export async function uploadFileToDrive(params: {
   if (signal?.aborted) {
     throw new DOMException('Upload cancelled', 'AbortError');
   }
-  if (isBuiltinServerlessAvailable()) {
-    try {
-      const res = await fetch(BUILTIN_CLOUD_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json;charset=utf-8' },
-        body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'uploadFile', ...restParams }),
-        signal,
-      });
-      if (res.ok) {
-        const out = (await res.json()) as { ok: boolean; driveId?: string; viewUrl?: string };
-        if (out?.ok && (out.driveId || out.viewUrl)) return out;
-      }
-    } catch (err) {
-      if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
-        throw err;
-      }
+  const apiUrl = resolveCloudApiUrl();
+  try {
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json;charset=utf-8' },
+      body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'uploadFile', ...restParams }),
+      signal,
+    });
+    if (res.ok) {
+      const out = (await res.json()) as { ok: boolean; driveId?: string; viewUrl?: string };
+      if (out?.ok && (out.driveId || out.viewUrl)) return out;
+    }
+  } catch (err) {
+    if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      throw err;
     }
   }
 
@@ -218,36 +217,35 @@ export async function uploadBatchFilesToDrive(
 
   // Try single-batch endpoint first if total payload is under 3.2MB
   if (totalBytes <= 3_200_000) {
-    if (isBuiltinServerlessAvailable()) {
-      try {
-        for (let i = 0; i < files.length; i++) {
-          onFileProgress?.({ index: i, percent: 65, status: 'uploading' });
-        }
-        const res = await fetch(BUILTIN_CLOUD_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json;charset=utf-8' },
-          body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'uploadBatch', files }),
-          signal,
-        });
-        if (res.ok) {
-          const out = (await res.json()) as { ok?: boolean; results?: BatchDriveUploadResultItem[] };
-          if (out?.ok && Array.isArray(out.results) && out.results.length === files.length) {
-            out.results.forEach((r, idx) => {
-              onFileProgress?.({
-                index: idx,
-                percent: 100,
-                status: r.ok ? 'done' : 'error',
-                driveSynced: Boolean(r.driveId || r.viewUrl),
-              });
+    const apiUrl = resolveCloudApiUrl();
+    try {
+      for (let i = 0; i < files.length; i++) {
+        onFileProgress?.({ index: i, percent: 65, status: 'uploading' });
+      }
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json;charset=utf-8' },
+        body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'uploadBatch', files }),
+        signal,
+      });
+      if (res.ok) {
+        const out = (await res.json()) as { ok?: boolean; results?: BatchDriveUploadResultItem[] };
+        if (out?.ok && Array.isArray(out.results) && out.results.length === files.length) {
+          out.results.forEach((r, idx) => {
+            onFileProgress?.({
+              index: idx,
+              percent: 100,
+              status: r.ok ? 'done' : 'error',
+              driveSynced: Boolean(r.driveId || r.viewUrl),
             });
-            onProgress?.(files.length, files.length);
-            return out.results;
-          }
+          });
+          onProgress?.(files.length, files.length);
+          return out.results;
         }
-      } catch (err) {
-        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
-          throw err;
-        }
+      }
+    } catch (err) {
+      if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+        throw err;
       }
     }
 

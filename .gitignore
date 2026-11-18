@@ -11,3 +11,5 @@ dist
 .user_uploaded
 .tempmediaStorage
 dev-dist
+.aistudio
+.aistudio/

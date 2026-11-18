@@ -69,9 +69,16 @@ export function dataUrlToBlobUrl(dataUrl: string): string {
 }
 
 export function resolveDocLink(rawUrl?: string, fileName = ''): ResolvedDocLink {
-  const clean = rawUrl ? rawUrl.split('?')[0] : '';
-  const companionPdf = getCompanionPdfUrl(rawUrl);
-  const driveId = extractDriveId(rawUrl);
+  const effectiveUrl =
+    rawUrl &&
+    rawUrl.startsWith('/api/db?') &&
+    typeof window !== 'undefined' &&
+    !window.location.hostname.endsWith('.vercel.app')
+      ? `https://labtech-nexus-lims.vercel.app${rawUrl}`
+      : rawUrl;
+  const clean = effectiveUrl ? effectiveUrl.split('?')[0] : '';
+  const companionPdf = getCompanionPdfUrl(effectiveUrl);
+  const driveId = extractDriveId(effectiveUrl);
 
   if (companionPdf) {
     return {
@@ -112,16 +119,16 @@ export function resolveDocLink(rawUrl?: string, fileName = ''): ResolvedDocLink 
       kind: 'drive',
     };
   }
-  const lower = `${fileName} ${rawUrl || ''}`.toLowerCase();
+  const lower = `${fileName} ${effectiveUrl || ''}`.toLowerCase();
   const isPdf = lower.includes('application/pdf') || /\.pdf(\?|$)/i.test(lower) || lower.endsWith('.pdf');
   const isImg = lower.includes('image/') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(lower);
   const isOffice = /\.(xlsx?|docx?|pptx?)(\?|$)/i.test(lower);
   return {
-    previewUrl: isPdf || isImg ? rawUrl : undefined,
-    embedUrl: isPdf || isImg ? rawUrl : undefined,
-    openTabUrl: rawUrl,
-    downloadUrl: rawUrl,
-    pdfCompanionUrl: isPdf ? rawUrl : undefined,
+    previewUrl: isPdf || isImg ? effectiveUrl : undefined,
+    embedUrl: isPdf || isImg ? effectiveUrl : undefined,
+    openTabUrl: effectiveUrl,
+    downloadUrl: effectiveUrl,
+    pdfCompanionUrl: isPdf ? effectiveUrl : undefined,
     officeCompanionUrl: undefined,
     officeExt: undefined,
     kind: isPdf ? 'pdf' : isImg ? 'image' : isOffice ? 'office_local' : 'other',
