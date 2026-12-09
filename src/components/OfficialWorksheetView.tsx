@@ -384,6 +384,18 @@ export const OfficialWorksheetView: React.FC<OfficialWorksheetViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-400 font-mono">
+              <tr className="bg-slate-50/90">
+                <td className="border-r border-slate-800 px-1 py-1">{structured.startTime || ''}</td>
+                <td className="border-r border-slate-900 px-1 py-1 font-sans font-semibold">0min</td>
+                {([0, 1, 2] as const).map((sIdx) => (
+                  <React.Fragment key={sIdx}>
+                    <td className="border-r border-slate-400 px-1 py-1">{h1Arr[sIdx]}</td>
+                    <td className="border-r border-slate-400 px-1 py-1">{h1Arr[sIdx]}</td>
+                    <td className="border-r border-slate-400 px-1 py-1 font-bold">0.0</td>
+                    <td className={`${sIdx < 2 ? 'border-r-2 border-slate-900' : ''} px-1 py-1 font-bold`}>0.0</td>
+                  </React.Fragment>
+                ))}
+              </tr>
               {blRows.map((row, idx) => (
                 <tr key={idx}>
                   <td className="border-r border-slate-800 px-1 py-1">{row.timeText || ''}</td>

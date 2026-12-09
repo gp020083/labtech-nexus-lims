@@ -590,9 +590,12 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
             </span>
             <div className="flex gap-1.5">
               <input
-                type="time"
+                type="text"
+                inputMode="numeric"
+                maxLength={5}
                 value={startTime}
                 onChange={(e) => applyStartTimeToStandardRows(e.target.value)}
+                placeholder="09:00"
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-mono font-bold text-slate-900"
               />
               <button
@@ -1025,6 +1028,34 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-300">
+              <tr className="bg-sky-50/60 text-slate-700">
+                <td className="border-r border-slate-800 px-1 py-1 font-mono font-semibold">
+                  {startTime || '—'}
+                </td>
+                <td className="border-r border-slate-900 px-1 py-1 font-bold">
+                  0min
+                </td>
+                {([0, 1, 2] as const).map((sIdx) => (
+                  <React.Fragment key={sIdx}>
+                    <td className="border-r border-slate-300 px-1 py-1 font-mono font-semibold">
+                      {h1Nums[sIdx]}
+                    </td>
+                    <td className="border-r border-slate-300 px-1 py-1 font-mono font-semibold">
+                      {h1Nums[sIdx]}
+                    </td>
+                    <td className="border-r border-slate-300 px-1 py-1 font-mono font-bold text-slate-500">
+                      0.0
+                    </td>
+                    <td
+                      className={`${
+                        sIdx < 2 ? 'border-r-2 border-slate-900' : ''
+                      } px-1 py-1 font-mono font-bold text-slate-500`}
+                    >
+                      0.0
+                    </td>
+                  </React.Fragment>
+                ))}
+              </tr>
               {visibleRows.map((r, idx) => (
                 <tr key={idx} className="hover:bg-sky-50/35">
                   <td className="border-r border-slate-800 p-0.5">
@@ -1170,6 +1201,8 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
         standardRef="ASTM C940-22 · STP04-GTT-C940 rev 2 · Height mm (FST04-GTT-C940-3-261001)"
         formulaText="Bleeding % = (Bleed Water − H_grout) / H1 × 100% ｜ Expansion % = (Bleed Water − H1) / H1 × 100% · Nearest 0.2%"
         structuredData={blPayload}
+        hideMetadataInputs
+        externalJobNo={selectedJobNo || jobs[0]?.no || 'LT0002'}
         steps={[
           {
             title: tx('3 分鐘內注入 3 組平行試件並加蓋', 'Pour 3 Replicate Specimens Within 3 Min'),

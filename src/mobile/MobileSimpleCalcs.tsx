@@ -213,52 +213,50 @@ export const MobileCalcFooter: React.FC<{
             </span>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <select
-            value={jobNo}
+        <select
+          value={jobNo}
+          onChange={(e) => {
+            const nextJob = e.target.value;
+            setJobNo(nextJob);
+            setJobRefNo(generateSequentialJobRefNo(nextJob, stpCode, calcRecords));
+            setSavedRecordId(null);
+          }}
+          className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-900"
+        >
+          {jobs.map((j) => (
+            <option key={j.no} value={j.no}>{j.no} · {j.shortName}</option>
+          ))}
+        </select>
+        <div className="flex gap-1.5">
+          <input
+            value={jobRefNo}
             onChange={(e) => {
-              const nextJob = e.target.value;
-              setJobNo(nextJob);
-              setJobRefNo(generateSequentialJobRefNo(nextJob, stpCode, calcRecords));
+              setJobRefNo(e.target.value);
               setSavedRecordId(null);
             }}
-            className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 font-bold text-slate-900"
-          >
-            {jobs.map((j) => (
-              <option key={j.no} value={j.no}>{j.no} · {j.shortName}</option>
-            ))}
-          </select>
-          <input
-            value={locNote}
-            onChange={(e) => setLocNote(e.target.value)}
-            placeholder={tx('樁號 / 樣本號 · 選填', 'Pile / Sample Ref')}
-            className="min-h-[42px] rounded-xl border border-slate-200 px-2.5 py-2"
+            placeholder="Job Ref. No."
+            className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-brand/40 bg-brand-wash/30 px-2.5 py-1.5 font-mono text-xs font-extrabold text-brand-deep"
           />
+          <button
+            type="button"
+            onClick={handleDispatchNewRefNo}
+            className="min-h-[38px] shrink-0 rounded-xl bg-brand px-3 py-1.5 text-[11px] font-extrabold text-white cursor-pointer"
+          >
+            🎯 {tx('編配', 'New')}
+          </button>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="flex gap-1">
-            <input
-              value={jobRefNo}
-              onChange={(e) => {
-                setJobRefNo(e.target.value);
-                setSavedRecordId(null);
-              }}
-              placeholder="Job Ref. No."
-              className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-brand/40 bg-brand-wash/30 px-2 py-1.5 font-mono text-[11px] font-extrabold text-brand-deep"
-            />
-            <button
-              type="button"
-              onClick={handleDispatchNewRefNo}
-              className="min-h-[40px] shrink-0 rounded-xl bg-brand px-2.5 py-1.5 text-[10px] font-extrabold text-white cursor-pointer"
-            >
-              🎯 {tx('編配', 'New')}
-            </button>
-          </div>
           <input
             value={worksOrderNo}
             onChange={(e) => setWorksOrderNo(e.target.value)}
             placeholder={tx('Works Order No.', 'Works Order No.')}
-            className="min-h-[40px] rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono text-[11px] font-bold text-slate-900"
+            className="min-h-[38px] min-w-0 rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900"
+          />
+          <input
+            value={locNote}
+            onChange={(e) => setLocNote(e.target.value)}
+            placeholder={tx('樁號 / 樣本位置', 'Location / Pile Ref')}
+            className="min-h-[38px] min-w-0 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs"
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -267,7 +265,7 @@ export const MobileCalcFooter: React.FC<{
             value={clientName}
             onChange={(e) => setClientName(e.target.value)}
             placeholder={tx('Client 客戶名稱', 'Client Name')}
-            className="min-h-[40px] rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 text-[11px] font-bold text-slate-900"
+            className="min-h-[38px] min-w-0 rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 text-xs font-bold text-slate-900"
           />
           <datalist id={`mob-prev-clients-${stpCode}`}>
             {previousClients.map((c) => (
@@ -279,7 +277,7 @@ export const MobileCalcFooter: React.FC<{
             onChange={(e) => {
               if (e.target.value) setClientName(e.target.value);
             }}
-            className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-bold text-slate-800"
+            className="min-h-[38px] min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-bold text-slate-800"
           >
             <option value="">{tx('📂 歷史客戶...', '📂 Previous Clients...')}</option>
             {previousClients.map((c) => (
@@ -292,13 +290,13 @@ export const MobileCalcFooter: React.FC<{
             value={batchNo}
             onChange={(e) => setBatchNo(e.target.value)}
             placeholder="Batch No."
-            className="min-h-[40px] rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono text-[11px] font-bold text-slate-900"
+            className="min-h-[38px] min-w-0 rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900"
           />
           <input
             value={sampleId}
             onChange={(e) => setSampleId(e.target.value)}
             placeholder="Sample ID No."
-            className="min-h-[40px] rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono text-[11px] font-bold text-slate-900"
+            className="min-h-[38px] min-w-0 rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900"
           />
         </div>
 
@@ -887,11 +885,20 @@ export const MobileBleedingCalc: React.FC = () => {
             </span>
           </label>
           <div className="rounded-xl bg-slate-50 p-2.5 border border-slate-200/80 space-y-1">
-            <span className="font-bold text-slate-600 text-[11px] block">{tx('開始時間 · 推算時段', 'Start Time · Auto Clock')}</span>
+            <span className="font-bold text-slate-600 text-[11px] block">{tx('開始時間 · 24h 推算', 'Start Time · 24h Clock')}</span>
             <div className="flex gap-1">
-              <input type="time" value={startTime} onChange={(e) => applyStartTime(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs font-bold" />
-              <button type="button" onClick={() => applyStartTime(getHkNowHHMM())} className="rounded-lg bg-brand-wash px-2 py-1 text-[10px] font-extrabold text-brand-deep cursor-pointer shrink-0">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={5}
+                value={startTime}
+                onChange={(e) => applyStartTime(e.target.value)}
+                placeholder="09:00"
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs font-bold text-center"
+              />
+              <button type="button" onClick={() => applyStartTime(getHkNowHHMM())} className="inline-flex items-center gap-1 rounded-lg bg-brand-wash px-2.5 py-1 text-[11px] font-extrabold text-brand-deep cursor-pointer shrink-0">
                 <Clock className="h-3.5 w-3.5" />
+                {tx('現在', 'Now')}
               </button>
             </div>
           </div>
@@ -921,6 +928,14 @@ export const MobileBleedingCalc: React.FC = () => {
 
       {/* Interval Cards for Selected Specimen */}
       <div className="space-y-2">
+        <div className="rounded-2xl border border-sky-200 bg-sky-50/60 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1.5 font-mono font-bold text-slate-700">
+            <span className="rounded-md bg-white border border-sky-200 px-1.5 py-0.5">{startTime || '—'}</span>
+            <span className="rounded-md bg-sky-100 px-1.5 py-0.5 font-sans font-extrabold text-sky-900">0min</span>
+            <span>H1 = {activeH1} mm</span>
+          </div>
+          <span className="font-mono font-bold text-sky-900">Bleed 0.0% · Exp 0.0%</span>
+        </div>
         {visibleRows.map((r, i) => {
           const comp = specIdx === 0 ? r.c1 : specIdx === 1 ? r.c2 : r.c3;
           return (
@@ -1017,11 +1032,9 @@ export const MobileBleedingCalc: React.FC = () => {
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Water Qty</span><input value={waterQty} onChange={(e) => setWaterQty(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
           <label className="block"><span className="text-[10px] font-bold text-slate-600">W/C Ratio</span><input value={wcRatio} onChange={(e) => setWcRatio(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Date of Testing</span><input type="date" value={testDateIso} onChange={(e) => setTestDateIso(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
-          <label className="block"><span className="text-[10px] font-bold text-slate-600">Ambient Temp · °C</span><input value={ambientTempText} onChange={(e) => setAmbientTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
-          <label className="block"><span className="text-[10px] font-bold text-slate-600">Water Temp · °C</span><input value={waterTempText} onChange={(e) => setWaterTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
-          <label className="block"><span className="text-[10px] font-bold text-slate-600">Batch No.</span><input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
-          <label className="block"><span className="text-[10px] font-bold text-slate-600">Sample ID</span><input value={sampleId} onChange={(e) => setSampleId(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
-          <label className="col-span-2 block"><span className="text-[10px] font-bold text-slate-600">Remark</span><input value={remark} onChange={(e) => setRemark(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px]" /></label>
+          <label className="block"><span className="text-[10px] font-bold text-slate-600">Ambient Temp · °C</span><input value={ambientTempText} onChange={(e) => setAmbientTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs font-bold" /></label>
+          <label className="block"><span className="text-[10px] font-bold text-slate-600">Water Temp · °C</span><input value={waterTempText} onChange={(e) => setWaterTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs font-bold" /></label>
+          <label className="col-span-2 block"><span className="text-[10px] font-bold text-slate-600">Remark</span><input value={remark} onChange={(e) => setRemark(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs" /></label>
         </div>
       </div>
 

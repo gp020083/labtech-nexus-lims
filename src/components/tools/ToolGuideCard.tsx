@@ -52,8 +52,21 @@ export const ToolGuideCard: React.FC<{
   pitfalls: string[];
   copyText: string;
   structuredData?: StructuredCalcPayload;
+  hideMetadataInputs?: boolean;
+  externalJobNo?: string;
   onViewAllSpecs?: () => void;
-}> = ({ stpCode, standardRef, formulaText, steps, pitfalls, copyText, structuredData, onViewAllSpecs }) => {
+}> = ({
+  stpCode,
+  standardRef,
+  formulaText,
+  steps,
+  pitfalls,
+  copyText,
+  structuredData,
+  hideMetadataInputs,
+  externalJobNo,
+  onViewAllSpecs,
+}) => {
   const { jobs, tests, calcRecords, saveCalcRecord, deleteCalcRecord, setStpPreviewCode, pushToast, user } = useApp();
   const { lang, tx } = usePrefs();
   const perms = usePermissions();
@@ -133,6 +146,7 @@ export const ToolGuideCard: React.FC<{
   const effectiveWorksOrderNo = worksOrderNo.trim() || blMeta?.worksOrderNo?.trim() || '';
   const effectiveLocationNote = locationNote.trim() || blMeta?.locationInWork?.trim() || '';
   const effectiveProjectTitle = blMeta?.projectTitle?.trim() || '';
+  const activeJobNo = (externalJobNo && externalJobNo.trim()) || selectedJobNo;
 
   const handleSelectJob = (nextJobNo: string) => {
     setSelectedJobNo(nextJobNo);
@@ -140,17 +154,17 @@ export const ToolGuideCard: React.FC<{
   };
 
   const handleDispatchNewRefNo = () => {
-    const nextRef = generateSequentialJobRefNo(selectedJobNo, stpCode, calcRecords);
+    const nextRef = generateSequentialJobRefNo(activeJobNo, stpCode, calcRecords);
     setJobRefNo(nextRef);
-    const job = jobs.find((j) => j.no === selectedJobNo);
+    const job = jobs.find((j) => j.no === activeJobNo);
     const rec = saveCalcRecord({
-      jobNo: selectedJobNo,
+      jobNo: activeJobNo,
       jobRefNo: nextRef,
-      worksOrderNo: worksOrderNo.trim() || undefined,
-      clientName: clientName.trim() || undefined,
+      worksOrderNo: effectiveWorksOrderNo || undefined,
+      clientName: effectiveClientName || undefined,
       batchNo: effectiveBatchNo,
       sampleId: effectiveSampleId,
-      projectTitle: job?.project || job?.shortName || selectedJobNo,
+      projectTitle: effectiveProjectTitle || job?.project || job?.shortName || activeJobNo,
       stpCode,
       title: `${stpCode} · ${standardRef.split('·')[0].trim()}`,
       locationNote: locationNote.trim() || undefined,
@@ -187,24 +201,24 @@ export const ToolGuideCard: React.FC<{
   const isHoklasAccredited = templateMeta.accredited && cleanCode !== 'PLT' && cleanCode !== 'VC';
 
   const buildCurrentDraftRecord = (): FieldCalcRecord => {
-    const job = jobs.find((j) => j.no === selectedJobNo);
+    const job = jobs.find((j) => j.no === activeJobNo);
     const activeRefNo =
       blMeta?.jobRefNo?.trim() ||
       jobRefNo.trim() ||
-      generateSequentialJobRefNo(selectedJobNo, stpCode, calcRecords);
+      generateSequentialJobRefNo(activeJobNo, stpCode, calcRecords);
     const normRef = activeRefNo.trim().toUpperCase();
     const existing = calcRecords.find(
       (r) => (r.jobRefNo || r.id || '').trim().toUpperCase() === normRef
     );
     return {
       id: existing?.id || activeRefNo,
-      jobNo: selectedJobNo,
+      jobNo: activeJobNo,
       jobRefNo: activeRefNo,
       worksOrderNo: effectiveWorksOrderNo || existing?.worksOrderNo || undefined,
       clientName: effectiveClientName || existing?.clientName || undefined,
       batchNo: effectiveBatchNo || existing?.batchNo,
       sampleId: effectiveSampleId || existing?.sampleId,
-      projectTitle: effectiveProjectTitle || job?.project || job?.shortName || selectedJobNo,
+      projectTitle: effectiveProjectTitle || job?.project || job?.shortName || activeJobNo,
       stpCode,
       title: `${stpCode} · ${standardRef.split('·')[0].trim()}`,
       locationNote: effectiveLocationNote || existing?.locationNote || undefined,
@@ -224,20 +238,20 @@ export const ToolGuideCard: React.FC<{
   };
 
   const handleSaveToJob = () => {
-    const job = jobs.find((j) => j.no === selectedJobNo);
+    const job = jobs.find((j) => j.no === activeJobNo);
     const activeRefNo =
       blMeta?.jobRefNo?.trim() ||
       jobRefNo.trim() ||
-      generateSequentialJobRefNo(selectedJobNo, stpCode, calcRecords);
+      generateSequentialJobRefNo(activeJobNo, stpCode, calcRecords);
     setJobRefNo(activeRefNo);
     const rec = saveCalcRecord({
-      jobNo: selectedJobNo,
+      jobNo: activeJobNo,
       jobRefNo: activeRefNo,
       worksOrderNo: effectiveWorksOrderNo || undefined,
       clientName: effectiveClientName || undefined,
       batchNo: effectiveBatchNo,
       sampleId: effectiveSampleId,
-      projectTitle: effectiveProjectTitle || job?.project || job?.shortName || selectedJobNo,
+      projectTitle: effectiveProjectTitle || job?.project || job?.shortName || activeJobNo,
       stpCode,
       title: `${stpCode} · ${standardRef.split('·')[0].trim()}`,
       locationNote: effectiveLocationNote || undefined,
@@ -345,7 +359,45 @@ export const ToolGuideCard: React.FC<{
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {hideMetadataInputs ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700">
+              <span className="font-extrabold text-slate-900">
+                {tx('已同步上方工作紙資料：', 'Synced from Worksheet:')}
+              </span>
+              <span className="font-mono font-bold text-brand-deep">{activeJobNo}</span>
+              <span className="font-mono font-bold text-indigo-800">{blMeta?.jobRefNo || jobRefNo}</span>
+              {effectiveClientName && <span>Client: <b>{effectiveClientName}</b></span>}
+              {effectiveWorksOrderNo && <span className="font-mono">WO: <b>{effectiveWorksOrderNo}</b></span>}
+              {effectiveBatchNo && <span className="font-mono">Batch: <b>{effectiveBatchNo}</b></span>}
+              {effectiveSampleId && <span className="font-mono">Sample: <b>{effectiveSampleId}</b></span>}
+            </div>
+            <div className="shrink-0">
+              <input
+                ref={woFileInputRef}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleAttachWorksOrder(f);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => woFileInputRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded-lg border border-brand/30 bg-white px-2.5 py-1 text-[10px] font-extrabold text-brand-deep hover:bg-brand-wash cursor-pointer"
+              >
+                <Upload className="h-3 w-3" />
+                {worksOrderAttachment
+                  ? tx(`✓ 已夾附 ${worksOrderAttachment.fileName.slice(0, 14)}`, '✓ Attached')
+                  : tx('📎 夾附委託單 PDF', '📎 Attach Order PDF')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="text-[11px] font-bold text-slate-600">{tx('1. 選擇所屬工程', '1. Select Project / Site')}</label>
             <select
@@ -474,11 +526,12 @@ export const ToolGuideCard: React.FC<{
             />
           </div>
         </div>
+        )}
 
         {/* Always-visible 1-2 Site Photo Attachment */}
         <SitePhotoAttachmentControl
           stpCode={stpCode}
-          jobNo={selectedJobNo}
+          jobNo={activeJobNo}
           sitePhotos={sitePhotos}
           onChangePhotos={setSitePhotos}
         />

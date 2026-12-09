@@ -306,13 +306,12 @@ main table td {
   }
 }
 
-/* iOS Safari zooms the page when focusing inputs smaller than 16px, which pushes
-   buttons and dialogs off-screen. Force 16px on touch phones. */
+/* Keep mobile form controls compact and readable without clipping narrow columns */
 @media (max-width: 767px) and (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: 13.5px;
   }
 }
 
