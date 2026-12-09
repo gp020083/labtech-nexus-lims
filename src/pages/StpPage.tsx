@@ -14,6 +14,7 @@ import {
 import { SERVER_QUALITY_DOCS } from '../data/serverDocsCatalog';
 import { usePermissions } from '../permissions';
 import { TestDocsHub } from '../components/docs/TestDocsHub';
+import { TrainingLicensingHub } from '../components/TrainingLicensingHub';
 import type { CalcToolId } from './ToolsPage';
 import {
   FileText,
@@ -41,7 +42,7 @@ export const StpPage: React.FC<{
   const { tests, pinnedStps, togglePinStp, setStpPreviewCode, uploadStpDocFile, openPreviewDoc } = useApp();
   const { tx } = usePrefs();
   const perms = usePermissions();
-  const [viewMode, setViewMode] = useState<'by_test' | 'all'>('by_test');
+  const [viewMode, setViewMode] = useState<'by_test' | 'training' | 'all'>('by_test');
   const [sectionTab, setSectionTab] = useState<DocVaultSubSectionId>(subSection);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'pinned' | 'acc' | 'prep'>('all');
@@ -104,6 +105,7 @@ export const StpPage: React.FC<{
           <div className="inline-flex rounded-xl bg-slate-100 p-1 ring-1 ring-slate-200/80">
             {([
               ['by_test', tx('按測試', 'By test')],
+              ['training', tx('考牌與培訓', 'Training & Licensing')],
               ['all', tx('全部文件總表', 'All documents')],
             ] as const).map(([k, label]) => (
               <button
@@ -141,6 +143,8 @@ export const StpPage: React.FC<{
 
       {viewMode === 'by_test' ? (
         <TestDocsHub onStartCalc={onStartCalc} />
+      ) : viewMode === 'training' ? (
+        <TrainingLicensingHub onStartCalc={onStartCalc} />
       ) : (
       <>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">

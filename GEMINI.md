@@ -45,6 +45,9 @@
    - `src/driveDocs.ts` 內的 `resolveDocLink` 於非 `.vercel.app` 環境自動將 `/api/db?...` 附件連結補全為正式網域完整網址，確保 AI Studio 預覽環境可正常預覽與下載雲端上傳附件。
    - `src/main.tsx` 自動於 AI Studio 或沙盒預覽網域停用 `registerSW` 並清除既有 Service Worker 註冊，避免熱更新快取衝突；`vite.config.ts` 設定開發伺服器綁定 `0.0.0.0:3000`。
 
+7. **考牌與 SOP 培訓資料庫模組（2026 年 12 月上線）**
+   - `src/data/trainingDatabase.ts`、`src/components/TrainingLicensingHub.tsx` 與 `src/pages/StpPage.tsx` 新增「考牌與培訓」分頁，涵蓋 7 大測試 SOP 操作要點、HOKLAS 審核紅線、實操評核 Checklist（`localStorage` 持久化）以及 AS / Op / Tr 人員考牌授權梯隊與培訓日程連動。
+
 ## 3. 核心同步與 HOKLAS 合規基礎模組
 
 - **跨裝置即時同步引擎**：`api/db.ts`、`src/cloudDb.ts`、`src/cloudMerge.ts` 與 `src/store.tsx` 支援 80ms 防抖寫入 `/api/db`，同步更新 Vercel Blob 快取、Google Drive `labtech_db_state.json` 及 Google Sheet 四大工作表；`src/cloudMerge.ts` 按紀錄級 `updatedAt` 時間戳與附件聯集無損合併離線修改。
