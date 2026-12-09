@@ -47,6 +47,21 @@ export interface FlowConeStructuredPayload {
   timeDrawingGrout?: string;
 }
 
+export interface BleedingSpecimenReading {
+  bleedWater?: number | null;
+  grout?: number | null;
+  bleedPct?: number | null;
+  expPct?: number | null;
+}
+
+export interface BleedingSheetRow {
+  timeText: string;
+  elapsedLabel: string;
+  s1: BleedingSpecimenReading;
+  s2: BleedingSpecimenReading;
+  s3: BleedingSpecimenReading;
+}
+
 export interface BleedingIntervalItem {
   timeLabel: string;
   v2: number;
@@ -82,6 +97,23 @@ export interface BleedingStructuredPayload {
   testDateIso?: string;
   batchNo?: string;
   sampleId?: string;
+  specimenH1?: [number, number, number];
+  startTime?: string;
+  safeAccess?: 'yes' | 'no' | '';
+  safeWorkingArea?: 'yes' | 'no' | '';
+  remark?: string;
+  clientName?: string;
+  projectTitle?: string;
+  testLocation?: string;
+  contractNo?: string;
+  worksOrderNo?: string;
+  locationInWork?: string;
+  jobRefNo?: string;
+  testedBy?: string;
+  testedDate?: string;
+  checkedBy?: string;
+  checkedDate?: string;
+  sheetRows?: BleedingSheetRow[];
 }
 
 export interface PltStepItem {
@@ -866,7 +898,11 @@ export function triggerCompletedExcelDownload(params: CompletedExcelGeneratorPar
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.arrayBuffer();
       })
-      .then((ab) => fillXlsxTemplateBuffer(new Uint8Array(ab), cellMaps))
+      .then((ab) =>
+        fillXlsxTemplateBuffer(new Uint8Array(ab), cellMaps, {
+          fitToSinglePage: (params.stpCode || '').trim().toUpperCase() === 'BL',
+        })
+      )
       .then((filledBytes) => {
         const blob = new Blob([filledBytes], {
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -96,6 +96,40 @@ export function injectCellsIntoSheetXml(
 }
 
 /**
+ * Configures single-page A4 print scaling (fitToWidth=1, fitToHeight=1) on sheet1.xml
+ * so wide multi-specimen worksheets such as FST04 do not clip rightmost columns onto page 2.
+ */
+export function applySinglePagePrintFit(sheetXml: string): string {
+  let out = sheetXml;
+
+  if (/<sheetPr\b[^>]*\/>/.test(out)) {
+    out = out.replace(/<sheetPr\b([^>]*)\/>/, '<sheetPr$1><pageSetUpPr fitToPage="1"/></sheetPr>');
+  } else if (/<sheetPr\b[^>]*>/.test(out)) {
+    if (/<pageSetUpPr\b/.test(out)) {
+      out = out.replace(/<pageSetUpPr\b([^>]*)\/>/, '<pageSetUpPr fitToPage="1"/>');
+    } else {
+      out = out.replace(/<sheetPr\b([^>]*)>/, '<sheetPr$1><pageSetUpPr fitToPage="1"/>');
+    }
+  } else {
+    out = out.replace(/(<worksheet\b[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+  }
+
+  const newMargins = '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>';
+  if (/<pageMargins\b[^>]*\/>/.test(out)) {
+    out = out.replace(/<pageMargins\b[^>]*\/>/, newMargins);
+  }
+
+  const ridMatch = /<pageSetup\b[^>]*\b(r:id="[^"]+")/.exec(out);
+  const ridAttr = ridMatch ? ` ${ridMatch[1]}` : '';
+  const newSetup = `<pageSetup paperSize="9" fitToWidth="1" fitToHeight="1" orientation="portrait"${ridAttr}/>`;
+  if (/<pageSetup\b[^>]*\/>/.test(out)) {
+    out = out.replace(/<pageSetup\b[^>]*\/>/, newSetup);
+  }
+
+  return out;
+}
+
+/**
  * Maps CompletedExcelGeneratorParams into exact cell coordinates for each official LabTech .xlsx template.
  */
 export function buildOfficialTemplateSheetCellMaps(
@@ -187,56 +221,119 @@ export function buildOfficialTemplateSheetCellMaps(
 
   if (stp === 'BL') {
     const bl = st?.kind === 'BL' ? st : undefined;
-    const ambTemp = parseFloat(params.ambientTemp) || 26.5;
-    const wcNum = Number(bl?.wcRatio ?? '0.42');
-    const sheetCells: Record<string, string | number> = {
-      AH4: jobRefNo,
-      J8: clientName,
-      I9: projectTitle,
-      I10: siteLocation,
-      AH10: contractNo,
-      I11: en(bl?.batchNo || manualBatchNo, ''),
-      AH11: worksOrderNo,
-      J12: locationNote,
-      J13: en(bl?.sampleId || manualSampleId, ''),
-      I18: en(bl?.cementBrand, 'Green Island OPC (BS EN 197-1 CEM I 52.5N)'),
-      AH18: en(bl?.cementQty, '50 kg (1 Bag)'),
-      I19: en(bl?.admixtureBrand, 'Sika Grout Aid / Cebex 100'),
-      AH19: en(bl?.admixtureQty, '0.225 kg'),
-      I20: en(bl?.waterSource, 'Mains Potable Water (WSD)'),
-      AH20: en(bl?.waterQty, '21.0 L'),
-      I21: Number.isFinite(wcNum) ? wcNum : en(bl?.wcRatio, '0.42'),
-      I22: en(bl?.ambientTempText, `${ambTemp} °C`),
-      I23: en(bl?.waterTempText, `${(ambTemp - 1.2).toFixed(1)} °C`),
-      I24: en(bl?.testDateIso, dateOnly),
-      K29: '( ✓',
-      AG29: '( ✓ )',
-      D50: bl
-        ? `Initial Grout Reading (${bl.unit === 'mL' ? 'V1' : 'H1'}) = ${bl.v1} ${bl.unit}; Final Bleeding = ${bl.finalBleedPct.toFixed(2)}% (Spec <= ${bl.specLimitPct}%); Free Expansion = ${bl.finalExpPct.toFixed(2)}%.`
-        : 'Conforms to ASTM C940-22.',
-      I52: operatorName,
-      AH52: approvedSignatory,
-      I54: en(bl?.testDateIso, dateOnly),
-      AH54: en(bl?.testDateIso, dateOnly),
+    const sheetCells: Record<string, string | number> = {};
+    const setStr = (ref: string, val: string) => {
+      if (val !== '') sheetCells[ref] = val;
     };
 
-    // Map interval rows to rows 35..41 (15min, 30min, 45min, 60min, 2hour, 3hour, 24hour)
-    const intervals = bl?.intervals || [];
-    const baseHour = 10;
-    const rowOffsets = [15, 30, 45, 60, 120, 180, 1440];
-    for (let i = 0; i < Math.min(7, Math.max(intervals.length, 7)); i++) {
-      const rowNum = 35 + i;
-      const iv = intervals[i] || intervals[intervals.length - 1];
-      if (!iv) continue;
-      const mins = rowOffsets[i] ?? 60;
-      const hh = String((baseHour + Math.floor(mins / 60)) % 24).padStart(2, '0');
-      const mm = String(mins % 60).padStart(2, '0');
-      sheetCells[`A${rowNum}`] = `${hh}:${mm}`;
-      sheetCells[`F${rowNum}`] = Number(iv.v2.toFixed(1));
-      sheetCells[`H${rowNum}`] = Number(iv.vg.toFixed(1));
-      sheetCells[`K${rowNum}`] = Number(iv.bleedPct.toFixed(2));
-      sheetCells[`N${rowNum}`] = Number(iv.expPct.toFixed(2));
+    setStr('AH4', en(bl?.jobRefNo || jobRefNo, ''));
+    setStr('I8', en(bl?.clientName ?? params.clientName ?? params.record?.clientName, ''));
+    setStr('I9', en(bl?.projectTitle ?? params.projectTitle, ''));
+    setStr('I10', en(bl?.testLocation ?? params.siteLocation, ''));
+    setStr('AH10', en(bl?.contractNo ?? params.job?.contractNo ?? params.companyProjNo, ''));
+    setStr('I11', en(bl?.batchNo ?? manualBatchNo, ''));
+    setStr('AH11', en(bl?.worksOrderNo ?? worksOrderNo, ''));
+    setStr('I12', en(bl?.locationInWork ?? params.locationNote, ''));
+    setStr('I13', en(bl?.sampleId ?? manualSampleId, ''));
+
+    setStr('I18', en(bl?.cementBrand, ''));
+    setStr('AH18', en(bl?.cementQty, ''));
+    setStr('I19', en(bl?.admixtureBrand, ''));
+    setStr('AH19', en(bl?.admixtureQty, ''));
+    setStr('I20', en(bl?.waterSource, ''));
+    setStr('AH20', en(bl?.waterQty, ''));
+    const wcRaw = bl?.wcRatio?.trim() || '';
+    if (wcRaw) {
+      sheetCells.I21 = en(wcRaw, '');
     }
+    setStr('I22', en(bl?.ambientTempText, ''));
+    setStr('I23', en(bl?.waterTempText, ''));
+    setStr('I24', en(bl?.testDateIso ?? dateOnly, ''));
+
+    if (bl?.safeAccess === 'yes') {
+      sheetCells.K29 = '( ✓';
+      sheetCells.L29 = ')';
+      sheetCells.P29 = '(';
+      sheetCells.Q29 = ')';
+    } else if (bl?.safeAccess === 'no') {
+      sheetCells.K29 = '(';
+      sheetCells.L29 = ')';
+      sheetCells.P29 = '( ✓';
+      sheetCells.Q29 = ')';
+    }
+
+    if (bl?.safeWorkingArea === 'yes') {
+      sheetCells.AG29 = '( ✓ )';
+      sheetCells.AL29 = '(  )';
+    } else if (bl?.safeWorkingArea === 'no') {
+      sheetCells.AG29 = '(   )';
+      sheetCells.AL29 = '(✓)';
+    }
+
+    if (bl?.sheetRows && bl.sheetRows.length > 0) {
+      const setOptNum = (ref: string, val?: number | null, dec = 1) => {
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          sheetCells[ref] = Number(val.toFixed(dec));
+        }
+      };
+      for (let i = 0; i < Math.min(12, bl.sheetRows.length); i++) {
+        const rowNum = 35 + i;
+        const row = bl.sheetRows[i];
+        if (!row) continue;
+        if (row.timeText.trim()) sheetCells[`A${rowNum}`] = row.timeText.trim();
+        if (i >= 7 && row.elapsedLabel.trim()) sheetCells[`D${rowNum}`] = row.elapsedLabel.trim();
+
+        setOptNum(`F${rowNum}`, row.s1?.bleedWater, 1);
+        setOptNum(`H${rowNum}`, row.s1?.grout, 1);
+        setOptNum(`K${rowNum}`, row.s1?.bleedPct, 1);
+        setOptNum(`N${rowNum}`, row.s1?.expPct, 1);
+
+        setOptNum(`R${rowNum}`, row.s2?.bleedWater, 1);
+        setOptNum(`T${rowNum}`, row.s2?.grout, 1);
+        setOptNum(`W${rowNum}`, row.s2?.bleedPct, 1);
+        setOptNum(`Z${rowNum}`, row.s2?.expPct, 1);
+
+        setOptNum(`AD${rowNum}`, row.s3?.bleedWater, 1);
+        setOptNum(`AF${rowNum}`, row.s3?.grout, 1);
+        setOptNum(`AI${rowNum}`, row.s3?.bleedPct, 1);
+        setOptNum(`AL${rowNum}`, row.s3?.expPct, 1);
+      }
+    } else {
+      // Backward-compatible mapping for legacy BL records with only intervals[]
+      const intervals = bl?.intervals || [];
+      const baseHour = 10;
+      const rowOffsets = [15, 30, 45, 60, 120, 180, 1440];
+      for (let i = 0; i < Math.min(7, intervals.length); i++) {
+        const rowNum = 35 + i;
+        const iv = intervals[i];
+        if (!iv) continue;
+        const mins = rowOffsets[i] ?? 60;
+        const hh = String((baseHour + Math.floor(mins / 60)) % 24).padStart(2, '0');
+        const mm = String(mins % 60).padStart(2, '0');
+        sheetCells[`A${rowNum}`] = `${hh}:${mm}`;
+        sheetCells[`F${rowNum}`] = Number(iv.v2.toFixed(1));
+        sheetCells[`H${rowNum}`] = Number(iv.vg.toFixed(1));
+        sheetCells[`K${rowNum}`] = Number(iv.bleedPct.toFixed(1));
+        sheetCells[`N${rowNum}`] = Number(iv.expPct.toFixed(1));
+      }
+    }
+
+    const h1Arr = bl?.specimenH1;
+    const h1Note = h1Arr
+      ? `Initial Height H1: S1=${h1Arr[0]}mm, S2=${h1Arr[1]}mm, S3=${h1Arr[2]}mm.`
+      : bl
+      ? `Initial Grout (${bl.unit === 'mL' ? 'V1' : 'H1'}) = ${bl.v1} ${bl.unit}.`
+      : '';
+    const extraRemark = en(bl?.remark, '');
+    const remarkParts = [h1Note, extraRemark].filter(Boolean);
+    if (remarkParts.length > 0) {
+      sheetCells.D50 = remarkParts.join(' ');
+    }
+
+    setStr('I52', en(bl?.testedBy ?? operatorName, ''));
+    setStr('AH52', en(bl?.checkedBy ?? approvedSignatory, ''));
+    setStr('I54', en(bl?.testedDate ?? bl?.testDateIso ?? dateOnly, ''));
+    setStr('AH54', en(bl?.checkedDate ?? bl?.testDateIso ?? dateOnly, ''));
 
     return {
       'xl/worksheets/sheet1.xml': sheetCells,
@@ -496,7 +593,8 @@ interface ZipEntryRecord {
  */
 export async function fillXlsxTemplateBuffer(
   templateBuffer: Uint8Array,
-  sheetCellMaps: Record<string, Record<string, string | number>>
+  sheetCellMaps: Record<string, Record<string, string | number>>,
+  options?: { fitToSinglePage?: boolean }
 ): Promise<Uint8Array> {
   const view = new DataView(
     templateBuffer.buffer,
@@ -550,7 +648,10 @@ export async function fillXlsxTemplateBuffer(
       const rawXmlBytes =
         compressionMethod === 8 ? await inflateRaw(compressedData) : compressedData;
       const xmlStr = decoder.decode(rawXmlBytes);
-      const updatedXmlStr = injectCellsIntoSheetXml(xmlStr, sheetCellMaps[name]);
+      let updatedXmlStr = injectCellsIntoSheetXml(xmlStr, sheetCellMaps[name]);
+      if (options?.fitToSinglePage) {
+        updatedXmlStr = applySinglePagePrintFit(updatedXmlStr);
+      }
       const updatedXmlBytes = encoder.encode(updatedXmlStr);
       crc = crc32(updatedXmlBytes);
       uncompSize = updatedXmlBytes.length;

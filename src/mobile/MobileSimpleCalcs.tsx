@@ -18,10 +18,17 @@ import {
   PointLoadStructuredPayload,
   generateSequentialJobRefNo,
   collectPreviousClientOptions,
+  triggerCompletedExcelDownload,
 } from '../utils/completedWorksheetGenerator';
 import { nowTimestamp, getHkTodayIso } from '../utils';
 import { buildTubePairRows } from '../components/tools/SonicCalcTool';
-import { parseIntervalMinutes } from '../components/tools/BleedingCalcTool';
+import {
+  makeBlankWorksheetRows,
+  computeSpecimenCell,
+  addMinutesToHHMM,
+  getHkNowHHMM,
+  WorksheetRowInput,
+} from '../components/tools/BleedingCalcTool';
 import { formatSigFigs } from '../components/tools/KodenFlowPointTools';
 import { SitePhotoAttachmentControl } from '../components/SitePhotoAttachmentControl';
 import { FieldSignOffBox } from '../components/FieldSignOffBox';
@@ -39,6 +46,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   Calculator,
+  Sparkles,
+  Download,
+  Clock,
 } from 'lucide-react';
 
 export const MobileCalcFooter: React.FC<{
@@ -596,124 +606,159 @@ export const MobileSonicCalc: React.FC = () => {
 };
 
 /* ============================================================================
- * 2. BL — Grout Bleeding & Expansion (STP04-GTT-C940 Rev 2)
+ * 2. BL — Grout Bleeding & Expansion (FST04-GTT-C940-3-261001 · STP04 Rev 2)
  * ============================================================================ */
-const ML_ROWS = [
-  { timeLabel: '15m', v2: '801', vg: '800' },
-  { timeLabel: '30m', v2: '803', vg: '799' },
-  { timeLabel: '45m', v2: '804', vg: '798' },
-  { timeLabel: '60m', v2: '805', vg: '797' },
-  { timeLabel: '2h · 120m', v2: '806', vg: '795' },
-  { timeLabel: '3h · 180m', v2: '806', vg: '794' },
-  { timeLabel: '24h · 1440m', v2: '', vg: '' },
-];
-const MM_ROWS = [
-  { timeLabel: '15m', v2: '100.2', vg: '100.0' },
-  { timeLabel: '30m', v2: '100.4', vg: '99.9' },
-  { timeLabel: '45m', v2: '100.5', vg: '99.7' },
-  { timeLabel: '60m', v2: '100.6', vg: '99.5' },
-  { timeLabel: '2h · 120m', v2: '100.8', vg: '99.3' },
-  { timeLabel: '3h · 180m', v2: '100.8', vg: '99.3' },
-  { timeLabel: '24h · 1440m', v2: '', vg: '' },
-];
-
 export const MobileBleedingCalc: React.FC = () => {
+  const { jobs, tests, equipment, user, pushToast } = useApp();
   const { tx } = usePrefs();
-  const [unit, setUnit] = useState<'mL' | 'mm'>('mL');
-  const [v1, setV1] = useState('800');
-  const [decantedVw, setDecantedVw] = useState('12');
+  const [specIdx, setSpecIdx] = useState<0 | 1 | 2>(0);
+  const [h1Inputs, setH1Inputs] = useState<[string, string, string]>(['100', '100', '100']);
+  const [startTime, setStartTime] = useState('');
   const [specLimit, setSpecLimit] = useState('2.0');
-  const [rows, setRows] = useState(ML_ROWS);
-  const [cementBrand, setCementBrand] = useState('Green Island OPC · BS EN 197-1 CEM I 52.5N');
-  const [cementQty, setCementQty] = useState('50 kg · 1 Bag');
-  const [admixtureBrand, setAdmixtureBrand] = useState('Sika Grout Aid / Cebex 100');
-  const [admixtureQty, setAdmixtureQty] = useState('0.225 kg');
-  const [waterSource, setWaterSource] = useState('Mains Potable Water · WSD');
-  const [waterQty, setWaterQty] = useState('21.0 L');
-  const [wcRatio, setWcRatio] = useState('0.42');
-  const [ambientTempText, setAmbientTempText] = useState('23.0');
-  const [waterTempText, setWaterTempText] = useState('23.0');
+  const [showExtraRows, setShowExtraRows] = useState(false);
+  const [rows, setRows] = useState<WorksheetRowInput[]>(() => makeBlankWorksheetRows());
+
+  const [safeAccess, setSafeAccess] = useState<'yes' | 'no' | ''>('');
+  const [safeWorkingArea, setSafeWorkingArea] = useState<'yes' | 'no' | ''>('');
+  const [cementBrand, setCementBrand] = useState('');
+  const [cementQty, setCementQty] = useState('');
+  const [admixtureBrand, setAdmixtureBrand] = useState('');
+  const [admixtureQty, setAdmixtureQty] = useState('');
+  const [waterSource, setWaterSource] = useState('');
+  const [waterQty, setWaterQty] = useState('');
+  const [wcRatio, setWcRatio] = useState('');
+  const [ambientTempText, setAmbientTempText] = useState('');
+  const [waterTempText, setWaterTempText] = useState('');
   const [testDateIso, setTestDateIso] = useState(() => getHkTodayIso());
   const [batchNo, setBatchNo] = useState('');
   const [sampleId, setSampleId] = useState('');
+  const [remark, setRemark] = useState('');
 
-  const isMl = unit === 'mL';
-  const s1 = isMl ? 'V1' : 'H1';
-  const s2 = isMl ? 'V2' : 'H2';
-  const sG = isMl ? 'Vg' : 'Hg';
-  const sW = isMl ? 'Vw' : 'Hw';
+  const h1Nums: [number, number, number] = [
+    Math.max(0.1, parseFloat(h1Inputs[0]) || 100),
+    Math.max(0.1, parseFloat(h1Inputs[1]) || 100),
+    Math.max(0.1, parseFloat(h1Inputs[2]) || 100),
+  ];
+  const activeH1 = h1Nums[specIdx];
+  const activeH1Valid = activeH1 >= 95 && activeH1 <= 105;
+  const limitNum = Math.max(0, parseFloat(specLimit) || 2.0);
+  const specKey = specIdx === 0 ? 's1' : specIdx === 1 ? 's2' : 's3';
 
-  const switchUnit = (next: 'mL' | 'mm') => {
-    if (next === unit) return;
-    setUnit(next);
-    setV1(next === 'mL' ? '800' : '100');
-    setDecantedVw(next === 'mL' ? '12' : '1.5');
-    setRows(next === 'mL' ? ML_ROWS : MM_ROWS);
+  const applyStartTime = (hhmm: string) => {
+    setStartTime(hhmm);
+    if (!/^(\d{1,2}):(\d{2})$/.test(hhmm.trim())) return;
+    setRows((prev) =>
+      prev.map((row) =>
+        row.offsetMin !== null
+          ? { ...row, timeText: addMinutesToHHMM(hhmm, row.offsetMin) }
+          : row
+      )
+    );
   };
 
-  const v1Num = Math.max(0.1, parseFloat(v1) || (isMl ? 800 : 100));
-  const v1Valid = isMl ? v1Num >= 790 && v1Num <= 810 : v1Num >= 95 && v1Num <= 105;
-  const ambTempNum = parseFloat(ambientTempText);
-  const ambTempOk = Number.isFinite(ambTempNum) && ambTempNum >= 21.0 && ambTempNum <= 25.0;
-  const limitNum = Math.max(0, parseFloat(specLimit) || 2.0);
+  const handleLoadDemo = () => {
+    setH1Inputs(['100', '100', '100']);
+    setSafeAccess('yes');
+    setSafeWorkingArea('yes');
+    setCementBrand('Green Island OPC (BS EN 197-1 CEM I 52.5N)');
+    setCementQty('50 kg (1 Bag)');
+    setAdmixtureBrand('Sika Grout Aid / Cebex 100');
+    setAdmixtureQty('0.225 kg');
+    setWaterSource('Mains Potable Water (WSD)');
+    setWaterQty('21.0 L');
+    setWcRatio('0.42');
+    setAmbientTempText('23.0 °C');
+    setWaterTempText('22.5 °C');
+    setBatchNo('B-01');
+    setSampleId('BL-S01');
+    const demoVals: Array<{ s1: [string, string]; s2: [string, string]; s3: [string, string] }> = [
+      { s1: ['100.2', '100.0'], s2: ['100.3', '100.1'], s3: ['100.2', '100.0'] },
+      { s1: ['100.4', '99.9'], s2: ['100.5', '100.0'], s3: ['100.4', '99.9'] },
+      { s1: ['100.5', '99.7'], s2: ['100.6', '99.8'], s3: ['100.5', '99.7'] },
+      { s1: ['100.6', '99.5'], s2: ['100.7', '99.6'], s3: ['100.6', '99.5'] },
+      { s1: ['100.8', '99.3'], s2: ['100.9', '99.5'], s3: ['100.8', '99.4'] },
+      { s1: ['100.8', '99.3'], s2: ['100.9', '99.5'], s3: ['100.8', '99.4'] },
+      { s1: ['100.6', '100.6'], s2: ['100.7', '100.7'], s3: ['100.6', '100.6'] },
+    ];
+    setStartTime('09:00');
+    setRows((prev) =>
+      prev.map((row, idx) =>
+        idx < 7
+          ? {
+              ...row,
+              timeText: addMinutesToHHMM('09:00', row.offsetMin || 15),
+              s1: { bleedWater: demoVals[idx].s1[0], grout: demoVals[idx].s1[1] },
+              s2: { bleedWater: demoVals[idx].s2[0], grout: demoVals[idx].s2[1] },
+              s3: { bleedWater: demoVals[idx].s3[0], grout: demoVals[idx].s3[1] },
+            }
+          : row
+      )
+    );
+    pushToast(tx('已載入示範數據', 'Demo Loaded'), 'Specimen 1–3 · 15min–24hour');
+  };
 
-  const computed = useMemo(
+  const handleClear = () => {
+    setH1Inputs(['100', '100', '100']);
+    setStartTime('');
+    setSafeAccess('');
+    setSafeWorkingArea('');
+    setCementBrand('');
+    setCementQty('');
+    setAdmixtureBrand('');
+    setAdmixtureQty('');
+    setWaterSource('');
+    setWaterQty('');
+    setWcRatio('');
+    setAmbientTempText('');
+    setWaterTempText('');
+    setBatchNo('');
+    setSampleId('');
+    setRemark('');
+    setRows(makeBlankWorksheetRows());
+  };
+
+  const computedRows = useMemo(
     () =>
-      rows.map((r) => {
-        const n2 = parseFloat(r.v2);
-        const ng = parseFloat(r.vg);
-        const valid = r.v2.trim() !== '' && r.vg.trim() !== '' && Number.isFinite(n2) && Number.isFinite(ng) && n2 > 0 && ng > 0;
-        const amt = valid ? Math.max(0, n2 - ng) : 0;
-        const groutExpPct = valid ? ((ng - v1Num) / v1Num) * 100 : 0;
-        const bleedPct = valid ? (amt / v1Num) * 100 : 0;
-        const expPct = valid ? ((n2 - v1Num) / v1Num) * 100 : 0;
-        return { ...r, valid, n2, ng, amt, groutExpPct, bleedPct, expPct };
-      }),
-    [rows, v1Num]
+      rows.map((r) => ({
+        ...r,
+        c1: computeSpecimenCell(r.s1, h1Nums[0]),
+        c2: computeSpecimenCell(r.s2, h1Nums[1]),
+        c3: computeSpecimenCell(r.s3, h1Nums[2]),
+      })),
+    [rows, h1Nums[0], h1Nums[1], h1Nums[2]]
   );
 
-  const lastValid = [...computed].reverse().find((r) => r.valid);
-  const parsedDecant = parseFloat(decantedVw);
-  const hasDecant = decantedVw.trim() !== '' && Number.isFinite(parsedDecant) && parsedDecant >= 0;
-  const finalAmt = hasDecant ? parsedDecant : (lastValid?.amt ?? 0);
-  const finalBleedPct = (finalAmt / v1Num) * 100;
-  const finalGroutExpPct = lastValid?.groutExpPct ?? 0;
-  const finalExpPct = lastValid?.expPct ?? 0;
-  const bleedWithinSpec = roundToNearestStep(finalBleedPct, 0.2) <= limitNum + 1e-9;
-  const isPass = bleedWithinSpec && v1Valid && ambTempOk;
-
-  const fmt = (n: number) => Number(n.toFixed(2)).toString();
-  const fmtSigned02 = (val: number) => `${roundToNearestStep(val, 0.2) > 0 ? '+' : ''}${formatNearest02(val)}%`;
-
-  const addIntervalRow = () => {
-    const lastIdx = rows.length - 1;
-    const lastIsBlank24h =
-      lastIdx >= 0 &&
-      parseIntervalMinutes(rows[lastIdx].timeLabel) >= 1440 &&
-      rows[lastIdx].v2.trim() === '' &&
-      rows[lastIdx].vg.trim() === '';
-    const refRow = lastIsBlank24h && lastIdx > 0 ? rows[lastIdx - 1] : rows[lastIdx];
-    const prevMin = refRow ? parseIntervalMinutes(refRow.timeLabel) : 0;
-    const nextMin = prevMin < 60 ? prevMin + 15 : prevMin + 60;
-    const nextLabel = nextMin >= 120 && nextMin % 60 === 0 ? `${nextMin / 60}h · ${nextMin}m` : `${nextMin}m`;
-    const added = {
-      timeLabel: nextLabel,
-      v2: refRow?.v2 || (isMl ? '806' : '100.8'),
-      vg: refRow?.vg || (isMl ? '794' : '99.3'),
+  const stats = useMemo(() => {
+    const bleeds: number[] = [];
+    const exps: number[] = [];
+    computedRows.forEach((r) => {
+      [r.c1, r.c2, r.c3].forEach((c) => {
+        if (c.valid && c.bleedPct !== null && c.expPct !== null) {
+          bleeds.push(c.bleedPct);
+          exps.push(c.expPct);
+        }
+      });
+    });
+    const maxBleed = bleeds.length > 0 ? Math.max(...bleeds) : 0;
+    const maxExp = exps.length > 0 ? exps.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0) : 0;
+    return {
+      filledCount: bleeds.length,
+      maxBleed,
+      maxExp,
+      isPass: bleeds.length === 0 ? true : maxBleed <= limitNum,
     };
-    setRows((p) => (lastIsBlank24h ? [...p.slice(0, lastIdx), added, p[lastIdx]] : [...p, added]));
-  };
+  }, [computedRows, limitNum]);
 
   const blPayload: BleedingStructuredPayload = {
     kind: 'BL',
-    unit,
-    v1: v1Num,
-    decantedVw: hasDecant ? parsedDecant : null,
+    unit: 'mm',
+    v1: h1Nums[0],
+    decantedVw: null,
     specLimitPct: limitNum,
-    finalBleedAmt: finalAmt,
-    finalBleedPct: roundToNearestStep(finalBleedPct, 0.2),
-    finalExpPct: roundToNearestStep(finalExpPct, 0.2),
-    isPass,
+    finalBleedAmt: 0,
+    finalBleedPct: stats.maxBleed,
+    finalExpPct: stats.maxExp,
+    isPass: stats.isPass,
     cementBrand,
     cementQty,
     admixtureBrand,
@@ -726,108 +771,243 @@ export const MobileBleedingCalc: React.FC = () => {
     testDateIso,
     batchNo,
     sampleId,
-    intervals: computed
-      .filter((r) => r.valid)
-      .map((r) => ({
-        timeLabel: r.timeLabel,
-        v2: r.n2,
-        vg: r.ng,
-        bleedAmt: r.amt,
-        bleedPct: roundToNearestStep(r.bleedPct, 0.2),
-        expPct: roundToNearestStep(r.expPct, 0.2),
-        groutExpPct: roundToNearestStep(r.groutExpPct, 0.2),
-      })),
+    specimenH1: h1Nums,
+    startTime,
+    safeAccess,
+    safeWorkingArea,
+    remark,
+    testedBy: user?.name || '',
+    testedDate: testDateIso,
+    intervals: computedRows
+      .filter((r) => r.c1.valid || r.c2.valid || r.c3.valid)
+      .map((r) => {
+        const primary = r.c1.valid ? r.c1 : r.c2.valid ? r.c2 : r.c3;
+        return {
+          timeLabel: r.elapsedLabel || r.timeText || 'Custom',
+          v2: primary.bw ?? 0,
+          vg: primary.gr ?? 0,
+          bleedAmt: Math.max(0, (primary.bw ?? 0) - (primary.gr ?? 0)),
+          bleedPct: primary.bleedPct ?? 0,
+          expPct: primary.expPct ?? 0,
+        };
+      }),
+    sheetRows: computedRows.map((r) => ({
+      timeText: r.timeText,
+      elapsedLabel: r.elapsedLabel,
+      s1: { bleedWater: r.c1.bw, grout: r.c1.gr, bleedPct: r.c1.bleedPct, expPct: r.c1.expPct },
+      s2: { bleedWater: r.c2.bw, grout: r.c2.gr, bleedPct: r.c2.bleedPct, expPct: r.c2.expPct },
+      s3: { bleedWater: r.c3.bw, grout: r.c3.gr, bleedPct: r.c3.bleedPct, expPct: r.c3.expPct },
+    })),
   };
 
-  const failLabel = !bleedWithinSpec ? 'EXCEED' : 'RE-CHECK';
+  const handleDownloadFst04 = () => {
+    const outName = triggerCompletedExcelDownload({
+      stpCode: 'BL',
+      reportRefNo: 'BL-MOBILE',
+      batchNo,
+      sampleId,
+      testedAt: `${testDateIso} ${startTime || '09:00'}`,
+      jobNo: jobs[0]?.no || 'LT0002',
+      companyProjNo: '',
+      projectTitle: '',
+      clientName: '',
+      siteLocation: '',
+      locationNote: '',
+      ambientTemp: ambientTempText,
+      weatherNote: '',
+      operatorName: user?.name || '',
+      approvedSignatory: '',
+      pass: stats.isPass,
+      equipmentRows: [],
+      measurementRows: [],
+      structured: blPayload,
+      tests,
+      equipmentRegistry: equipment,
+    });
+    pushToast(tx('已匯出原裝 FST04 Excel', 'Official FST04 Downloaded'), outName);
+  };
+
+  const visibleRows = showExtraRows ? computedRows : computedRows.slice(0, 7);
 
   return (
     <div className="space-y-3 text-xs">
       <div className="rounded-2xl bg-white p-3.5 border border-slate-200/90 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="font-extrabold text-sm text-slate-900">💧 {tx('水泥漿泌水及膨脹 · STP04', 'Grout Bleeding & Exp · STP04')}</div>
-          <button type="button" onClick={() => { setV1(isMl ? '800' : '100'); setDecantedVw(isMl ? '12' : '1.5'); setAmbientTempText('23.0'); setRows(isMl ? ML_ROWS : MM_ROWS); }} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 font-bold text-slate-600 cursor-pointer"><RotateCcw className="h-3.5 w-3.5" /> {tx('重設', 'Reset')}</button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-extrabold text-sm text-slate-900">💧 {tx('FST04 泌水實時工作紙 · mm', 'FST04 Bleeding Sheet · mm')}</div>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={handleLoadDemo} className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-bold text-indigo-800 cursor-pointer"><Sparkles className="h-3.5 w-3.5" /> {tx('示範', 'Demo')}</button>
+            <button type="button" onClick={handleClear} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 font-bold text-slate-600 cursor-pointer"><RotateCcw className="h-3.5 w-3.5" /> {tx('清空', 'Clear')}</button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 font-extrabold">
-          <button type="button" onClick={() => switchUnit('mL')} className={`min-h-[40px] rounded-lg py-2 cursor-pointer ${isMl ? 'bg-brand text-white shadow-xs' : 'text-slate-600'}`}>{tx('體積 · mL', 'Volume · mL')}</button>
-          <button type="button" onClick={() => switchUnit('mm')} className={`min-h-[40px] rounded-lg py-2 cursor-pointer ${!isMl ? 'bg-brand text-white shadow-xs' : 'text-slate-600'}`}>{tx('高度 · mm', 'Height · mm')}</button>
+        {/* Specimen 1 / 2 / 3 Tab Switcher */}
+        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1 font-extrabold">
+          {([0, 1, 2] as const).map((idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setSpecIdx(idx)}
+              className={`min-h-[38px] rounded-lg py-1.5 cursor-pointer ${
+                specIdx === idx ? 'bg-brand text-white shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              Specimen {idx + 1}
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          <button type="button" onClick={() => setSpecLimit('2.0')} className={`min-h-[38px] rounded-xl px-2.5 py-1.5 font-extrabold cursor-pointer ${Math.abs(limitNum - 2.0) < 0.01 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
+          <button type="button" onClick={() => setSpecLimit('2.0')} className={`min-h-[36px] rounded-xl px-2.5 py-1.5 font-extrabold cursor-pointer ${Math.abs(limitNum - 2.0) < 0.01 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
             {tx('樁基灌漿 ≤ 2.0%', 'Piling ≤ 2.0%')}
           </button>
-          <button type="button" onClick={() => setSpecLimit('0.5')} className={`min-h-[38px] rounded-xl px-2.5 py-1.5 font-extrabold cursor-pointer ${Math.abs(limitNum - 0.5) < 0.01 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {tx('CEDD 泥釘 Sec. 7 ≤ 0.5%', 'CEDD Soil Nail ≤ 0.5%')}
+          <button type="button" onClick={() => setSpecLimit('0.5')} className={`min-h-[36px] rounded-xl px-2.5 py-1.5 font-extrabold cursor-pointer ${Math.abs(limitNum - 0.5) < 0.01 ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
+            {tx('CEDD 泥釘 ≤ 0.5%', 'CEDD Nail ≤ 0.5%')}
           </button>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <label className="rounded-xl bg-slate-50 p-2.5 border border-slate-200/80 block">
-            <span className="font-bold text-slate-600 text-[11px]">{tx(`初始 ${s1} · ${unit}`, `Init ${s1} · ${unit}`)}</span>
-            <input type="number" step="any" value={v1} onChange={(e) => setV1(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-sm font-bold" />
-            <span className={`text-[10px] font-bold ${v1Valid ? 'text-emerald-700' : 'text-rose-600'}`}>
-              {isMl ? (v1Valid ? '✓ 790–810 mL' : '⚠️ 790–810 mL') : (v1Valid ? '✓ 95–105 mm' : '⚠️ 95–105 mm')}
+            <span className="font-bold text-slate-600 text-[11px]">{tx(`試件 ${specIdx + 1} 初始 H1 · mm`, `Spec ${specIdx + 1} H1 · mm`)}</span>
+            <input
+              type="number"
+              step="0.5"
+              value={h1Inputs[specIdx]}
+              onChange={(e) => {
+                const v = e.target.value;
+                setH1Inputs((p) => {
+                  const n = [...p] as [string, string, string];
+                  n[specIdx] = v;
+                  return n;
+                });
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-sm font-bold"
+            />
+            <span className={`text-[10px] font-bold ${activeH1Valid ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {activeH1Valid ? '✓ 95–105 mm' : '⚠ 建議 95–105 mm'}
             </span>
           </label>
-          <label className="rounded-xl bg-slate-50 p-2.5 border border-slate-200/80 block">
-            <span className="font-bold text-slate-600 text-[11px]">{tx(`傾析 ${sW} · ${unit}`, `Final ${sW} · ${unit}`)}</span>
-            <input type="number" step="any" value={decantedVw} onChange={(e) => setDecantedVw(e.target.value)} placeholder={tx('選填', 'Opt')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-sm font-bold" />
-            <span className="text-[10px] text-slate-500">{tx(`留空用末段 ${s2}−${sG}`, `Blank uses ${s2}−${sG}`)}</span>
-          </label>
-          <label className="rounded-xl bg-slate-50 p-2.5 border border-slate-200/80 block">
-            <span className="font-bold text-slate-600 text-[11px]">{tx('室溫 · °C', 'Ambient · °C')}</span>
-            <input value={ambientTempText} onChange={(e) => setAmbientTempText(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-sm font-bold" />
-            <span className={`text-[10px] font-bold ${ambTempOk ? 'text-emerald-700' : 'text-rose-600'}`}>{ambTempOk ? '✓ 23±2°C' : '⚠️ 21–25°C'}</span>
-          </label>
-          <label className="rounded-xl bg-slate-50 p-2.5 border border-slate-200/80 block">
-            <span className="font-bold text-slate-600 text-[11px]">{tx('上限 · %', 'Limit · %')}</span>
-            <input type="number" step="0.1" value={specLimit} onChange={(e) => setSpecLimit(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-sm font-bold" />
-            <span className="text-[10px] text-slate-500">{tx('進位至 0.2%', 'Nearest 0.2%')}</span>
-          </label>
+          <div className="rounded-xl bg-slate-50 p-2.5 border border-slate-200/80 space-y-1">
+            <span className="font-bold text-slate-600 text-[11px] block">{tx('開始時間 · 推算時段', 'Start Time · Auto Clock')}</span>
+            <div className="flex gap-1">
+              <input type="time" value={startTime} onChange={(e) => applyStartTime(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 font-mono text-xs font-bold" />
+              <button type="button" onClick={() => applyStartTime(getHkNowHHMM())} className="rounded-lg bg-brand-wash px-2 py-1 text-[10px] font-extrabold text-brand-deep cursor-pointer shrink-0">
+                <Clock className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className={`rounded-2xl border p-3.5 space-y-2 ${isPass ? 'border-emerald-200 bg-emerald-50/70' : 'border-rose-200 bg-rose-50/70'}`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-[11px] font-bold text-slate-600">{tx('最終泌水率 · 進位至 0.2%', 'Final Bleeding · Nearest 0.2%')}</div>
-              <div className="font-mono text-2xl font-black text-slate-900">
-                {formatNearest02(finalBleedPct)}% <span className="text-xs font-bold text-brand-deep">· {fmt(finalAmt)} {unit}</span>
-              </div>
+        <div className={`rounded-2xl border p-3 flex items-center justify-between ${stats.isPass ? 'border-emerald-200 bg-emerald-50/70' : 'border-rose-200 bg-rose-50/70'}`}>
+          <div>
+            <div className="text-[11px] font-bold text-slate-600">{tx('全 3 組最高泌水率 · 進位 0.2%', 'Max Bleeding Across 3 Specimens')}</div>
+            <div className="font-mono text-xl font-black text-slate-900">
+              {formatNearest02(stats.maxBleed)}% <span className="text-xs font-bold text-sky-800">· Free Exp {stats.maxExp >= 0 ? '+' : ''}{formatNearest02(stats.maxExp)}%</span>
             </div>
-            <span className={`rounded-xl px-3 py-1.5 font-extrabold text-white ${isPass ? 'bg-emerald-600' : 'bg-rose-600'}`}>
-              {isPass ? 'PASS' : failLabel}
-            </span>
           </div>
-          <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-200/60 font-mono text-[11px]">
-            <div><span className="text-slate-500 block font-sans text-[10px]">{tx('漿體膨脹', 'Grout Exp')}</span><b className="text-violet-900">{fmtSigned02(finalGroutExpPct)}</b></div>
-            <div><span className="text-slate-500 block font-sans text-[10px]">{tx('時段泌水', 'Int. Bleed')}</span><b className="text-brand-deep">{formatNearest02(lastValid?.bleedPct ?? 0)}%</b></div>
-            <div><span className="text-slate-500 block font-sans text-[10px]">{tx('自由膨脹', 'Free Exp')}</span><b className="text-sky-800">{fmtSigned02(finalExpPct)}</b></div>
-          </div>
+          <span className={`rounded-xl px-3 py-1.5 font-extrabold text-white ${stats.filledCount === 0 ? 'bg-slate-600' : stats.isPass ? 'bg-emerald-600' : 'bg-rose-600'}`}>
+            {stats.filledCount === 0 ? 'READY' : stats.isPass ? 'PASS' : 'EXCEED'}
+          </span>
         </div>
+
+        <button
+          type="button"
+          onClick={handleDownloadFst04}
+          className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 font-extrabold text-white cursor-pointer"
+        >
+          <Download className="h-4 w-4" />
+          {tx('直接下載原裝 FST04 Excel', 'Download Official FST04 .xlsx')}
+        </button>
       </div>
 
+      {/* Interval Cards for Selected Specimen */}
       <div className="space-y-2">
-        {computed.map((r, i) => (
-          <div key={i} className="rounded-2xl border border-slate-200/90 bg-white p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <input value={r.timeLabel} onChange={(e) => setRows((p) => p.map((x, idx) => (idx === i ? { ...x, timeLabel: e.target.value } : x)))} className="w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-extrabold text-slate-800" />
-              <div className="font-mono text-[11px] font-extrabold text-brand-deep">
-                {r.valid ? `Bleed ${formatNearest02(r.bleedPct)}% · Grout ${fmtSigned02(r.groutExpPct)} · Free ${fmtSigned02(r.expPct)}` : tx('選填時段', 'Optional')}
+        {visibleRows.map((r, i) => {
+          const comp = specIdx === 0 ? r.c1 : specIdx === 1 ? r.c2 : r.c3;
+          return (
+            <div key={i} className="rounded-2xl border border-slate-200/90 bg-white p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    value={r.timeText}
+                    onChange={(e) => setRows((p) => p.map((x, idx) => (idx === i ? { ...x, timeText: e.target.value } : x)))}
+                    placeholder="HH:MM"
+                    className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs font-bold text-center"
+                  />
+                  <input
+                    value={r.elapsedLabel}
+                    onChange={(e) => setRows((p) => p.map((x, idx) => (idx === i ? { ...x, elapsedLabel: e.target.value } : x)))}
+                    placeholder={tx('時段', 'Elapsed')}
+                    className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-extrabold text-slate-800 text-center"
+                  />
+                </div>
+                <div className="font-mono text-[11px] font-extrabold text-brand-deep">
+                  {comp.valid && comp.bleedPct !== null && comp.expPct !== null
+                    ? `Bleed ${comp.bleedPct.toFixed(1)}% · Exp ${comp.expPct >= 0 ? '+' : ''}${comp.expPct.toFixed(1)}%`
+                    : tx('選填', 'Optional')}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="text-[11px] font-bold text-slate-500">Bleed Water · mm</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={r[specKey].bleedWater}
+                    onChange={(e) =>
+                      setRows((p) =>
+                        p.map((x, idx) =>
+                          idx === i ? { ...x, [specKey]: { ...x[specKey], bleedWater: e.target.value } } : x
+                        )
+                      )
+                    }
+                    className="mt-0.5 w-full rounded-xl border border-slate-200 px-2.5 py-2 font-mono text-sm font-bold"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[11px] font-bold text-slate-500">Grout · mm</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={r[specKey].grout}
+                    onChange={(e) =>
+                      setRows((p) =>
+                        p.map((x, idx) =>
+                          idx === i ? { ...x, [specKey]: { ...x[specKey], grout: e.target.value } } : x
+                        )
+                      )
+                    }
+                    className="mt-0.5 w-full rounded-xl border border-slate-200 px-2.5 py-2 font-mono text-sm font-bold"
+                  />
+                </label>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block"><span className="text-[11px] font-bold text-slate-500">{isMl ? 'V2 · mL' : 'H2 · mm'}</span><input type="number" step="any" placeholder={tx('選填', 'Opt')} value={r.v2} onChange={(e) => setRows((p) => p.map((x, idx) => (idx === i ? { ...x, v2: e.target.value } : x)))} className="mt-0.5 w-full rounded-xl border border-slate-200 px-2.5 py-2 font-mono text-sm font-bold" /></label>
-              <label className="block"><span className="text-[11px] font-bold text-slate-500">{isMl ? 'Vg · mL' : 'Hg · mm'}</span><input type="number" step="any" placeholder={tx('選填', 'Opt')} value={r.vg} onChange={(e) => setRows((p) => p.map((x, idx) => (idx === i ? { ...x, vg: e.target.value } : x)))} className="mt-0.5 w-full rounded-xl border border-slate-200 px-2.5 py-2 font-mono text-sm font-bold" /></label>
-            </div>
-          </div>
-        ))}
-        <button type="button" onClick={addIntervalRow} className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-slate-300 bg-white py-2.5 font-extrabold text-slate-700 cursor-pointer"><Plus className="h-4 w-4" /> {tx('新增時段 · +15m / +60m', 'Add Interval · +15m / +60m')}</button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setShowExtraRows(!showExtraRows)}
+          className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-slate-300 bg-white py-2 font-extrabold text-slate-700 cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          {showExtraRows ? tx('收合額外 5 行', 'Hide 5 Extra Rows') : tx('展開額外 5 行自訂時段', 'Show 5 Extra Custom Rows')}
+        </button>
       </div>
 
+      {/* Site Conditions & Sample Info */}
       <div className="rounded-2xl border border-sky-200 bg-sky-50/40 p-3 space-y-2">
-        <div className="font-extrabold text-[11px] text-sky-950">🧪 {tx('FST04 樣本資料 · 匯出前可修改', 'FST04 Sample Info · Editable')}</div>
+        <div className="font-extrabold text-[11px] text-sky-950">🧪 {tx('FST04 現場環境及樣本資料', 'FST04 Site Conditions & Sample Info')}</div>
+        <div className="flex flex-wrap gap-2 text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold">Safe access:</span>
+            <button type="button" onClick={() => setSafeAccess(safeAccess === 'yes' ? '' : 'yes')} className={`rounded px-2 py-0.5 font-bold cursor-pointer ${safeAccess === 'yes' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300'}`}>Yes</button>
+            <button type="button" onClick={() => setSafeAccess(safeAccess === 'no' ? '' : 'no')} className={`rounded px-2 py-0.5 font-bold cursor-pointer ${safeAccess === 'no' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-300'}`}>No</button>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold">Safe area:</span>
+            <button type="button" onClick={() => setSafeWorkingArea(safeWorkingArea === 'yes' ? '' : 'yes')} className={`rounded px-2 py-0.5 font-bold cursor-pointer ${safeWorkingArea === 'yes' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300'}`}>Yes</button>
+            <button type="button" onClick={() => setSafeWorkingArea(safeWorkingArea === 'no' ? '' : 'no')} className={`rounded px-2 py-0.5 font-bold cursor-pointer ${safeWorkingArea === 'no' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-300'}`}>No</button>
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-1.5">
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Brand of Cement</span><input value={cementBrand} onChange={(e) => setCementBrand(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Cement Qty</span><input value={cementQty} onChange={(e) => setCementQty(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
@@ -837,19 +1017,21 @@ export const MobileBleedingCalc: React.FC = () => {
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Water Qty</span><input value={waterQty} onChange={(e) => setWaterQty(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
           <label className="block"><span className="text-[10px] font-bold text-slate-600">W/C Ratio</span><input value={wcRatio} onChange={(e) => setWcRatio(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Date of Testing</span><input type="date" value={testDateIso} onChange={(e) => setTestDateIso(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
+          <label className="block"><span className="text-[10px] font-bold text-slate-600">Ambient Temp · °C</span><input value={ambientTempText} onChange={(e) => setAmbientTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Water Temp · °C</span><input value={waterTempText} onChange={(e) => setWaterTempText(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
           <label className="block"><span className="text-[10px] font-bold text-slate-600">Batch No.</span><input value={batchNo} onChange={(e) => setBatchNo(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
-          <label className="col-span-2 block"><span className="text-[10px] font-bold text-slate-600">Sample ID</span><input value={sampleId} onChange={(e) => setSampleId(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
+          <label className="block"><span className="text-[10px] font-bold text-slate-600">Sample ID</span><input value={sampleId} onChange={(e) => setSampleId(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-[11px] font-bold" /></label>
+          <label className="col-span-2 block"><span className="text-[10px] font-bold text-slate-600">Remark</span><input value={remark} onChange={(e) => setRemark(e.target.value)} className="mt-0.5 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px]" /></label>
         </div>
       </div>
 
       <MobileCalcFooter
         stpCode="BL"
-        formula={`Grout Exp = (${sG}−${s1})/${s1}×100% ｜ Bleed = (${s2}−${sG})/${s1}×100% ｜ Free Exp = (${s2}−${s1})/${s1}×100% ｜ Final = ${sW}/${s1}×100% · Nearest 0.2%`}
-        copyText={`[BL Grout Bleeding — ${unit}] ${s1}=${v1Num} ${unit} (${v1Valid ? 'OK' : 'RE-CHECK'}) | Amb=${ambientTempText}°C (${ambTempOk ? 'OK' : 'RE-CHECK'}) | GroutExp=${fmtSigned02(finalGroutExpPct)} | FreeExp=${fmtSigned02(finalExpPct)} | FinalBleed=${formatNearest02(finalBleedPct)}% (≤${limitNum.toFixed(1)}%) -> ${isPass ? 'PASS' : failLabel}`}
+        formula="Bleeding % = (Bleed Water − Grout) / H1 × 100% ｜ Expansion % = (Bleed Water − H1) / H1 × 100% · Nearest 0.2%"
+        copyText={`[FST04 Grout Bleeding — mm] H1=${h1Nums.join('/')}mm | MaxBleed=${formatNearest02(stats.maxBleed)}% (Limit <=${limitNum.toFixed(1)}%) | MaxFreeExp=${stats.maxExp >= 0 ? '+' : ''}${formatNearest02(stats.maxExp)}% -> ${stats.isPass ? 'PASS' : 'REVIEW'}`}
         structuredData={blPayload}
         notes={[
-          tx('STP04 Cl. 8.2–8.5 規定全部四項百分比均進位至最接近 0.2%，室溫維持 23 ± 2°C。', 'Round all four percentages to nearest 0.2% per STP04 Cl. 8.2–8.5 and maintain 23 ± 2°C ambient temp.'),
+          tx('STP04 Cl. 8.2–8.5 規定百分比進位至最接近 0.2%，室溫維持 23 ± 2°C。', 'Round percentages to nearest 0.2% per STP04 Cl. 8.2–8.5 and maintain 23 ± 2°C ambient temp.'),
           tx('CEDD GS Sec. 7 泥釘灌漿 3h 泌水率上限為 ≤ 0.5% 且 24h 須為 0%。', 'CEDD GS Sec. 7 soil-nail grout requires 3h bleeding ≤ 0.5% and 0% at 24h.'),
         ]}
       />

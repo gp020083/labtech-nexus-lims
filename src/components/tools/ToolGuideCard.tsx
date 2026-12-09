@@ -116,6 +116,7 @@ export const ToolGuideCard: React.FC<{
     () => collectPreviousClientOptions(jobs, calcRecords),
     [jobs, calcRecords]
   );
+  const blMeta = structuredData?.kind === 'BL' ? structuredData : undefined;
   const effectiveBatchNo =
     batchNo.trim() ||
     (structuredData?.kind === 'FC' || structuredData?.kind === 'BL'
@@ -128,6 +129,10 @@ export const ToolGuideCard: React.FC<{
       ? structuredData.sampleId?.trim()
       : '') ||
     undefined;
+  const effectiveClientName = clientName.trim() || blMeta?.clientName?.trim() || '';
+  const effectiveWorksOrderNo = worksOrderNo.trim() || blMeta?.worksOrderNo?.trim() || '';
+  const effectiveLocationNote = locationNote.trim() || blMeta?.locationInWork?.trim() || '';
+  const effectiveProjectTitle = blMeta?.projectTitle?.trim() || '';
 
   const handleSelectJob = (nextJobNo: string) => {
     setSelectedJobNo(nextJobNo);
@@ -184,7 +189,9 @@ export const ToolGuideCard: React.FC<{
   const buildCurrentDraftRecord = (): FieldCalcRecord => {
     const job = jobs.find((j) => j.no === selectedJobNo);
     const activeRefNo =
-      jobRefNo.trim() || generateSequentialJobRefNo(selectedJobNo, stpCode, calcRecords);
+      blMeta?.jobRefNo?.trim() ||
+      jobRefNo.trim() ||
+      generateSequentialJobRefNo(selectedJobNo, stpCode, calcRecords);
     const normRef = activeRefNo.trim().toUpperCase();
     const existing = calcRecords.find(
       (r) => (r.jobRefNo || r.id || '').trim().toUpperCase() === normRef
@@ -193,14 +200,14 @@ export const ToolGuideCard: React.FC<{
       id: existing?.id || activeRefNo,
       jobNo: selectedJobNo,
       jobRefNo: activeRefNo,
-      worksOrderNo: worksOrderNo.trim() || existing?.worksOrderNo || undefined,
-      clientName: clientName.trim() || existing?.clientName || undefined,
+      worksOrderNo: effectiveWorksOrderNo || existing?.worksOrderNo || undefined,
+      clientName: effectiveClientName || existing?.clientName || undefined,
       batchNo: effectiveBatchNo || existing?.batchNo,
       sampleId: effectiveSampleId || existing?.sampleId,
-      projectTitle: job?.project || job?.shortName || selectedJobNo,
+      projectTitle: effectiveProjectTitle || job?.project || job?.shortName || selectedJobNo,
       stpCode,
       title: `${stpCode} · ${standardRef.split('·')[0].trim()}`,
-      locationNote: locationNote.trim() || existing?.locationNote || undefined,
+      locationNote: effectiveLocationNote || existing?.locationNote || undefined,
       summary: copyText,
       pass: passStatus,
       testedAt: existing?.testedAt || nowTimestamp(),
@@ -219,19 +226,21 @@ export const ToolGuideCard: React.FC<{
   const handleSaveToJob = () => {
     const job = jobs.find((j) => j.no === selectedJobNo);
     const activeRefNo =
-      jobRefNo.trim() || generateSequentialJobRefNo(selectedJobNo, stpCode, calcRecords);
+      blMeta?.jobRefNo?.trim() ||
+      jobRefNo.trim() ||
+      generateSequentialJobRefNo(selectedJobNo, stpCode, calcRecords);
     setJobRefNo(activeRefNo);
     const rec = saveCalcRecord({
       jobNo: selectedJobNo,
       jobRefNo: activeRefNo,
-      worksOrderNo: worksOrderNo.trim() || undefined,
-      clientName: clientName.trim() || undefined,
+      worksOrderNo: effectiveWorksOrderNo || undefined,
+      clientName: effectiveClientName || undefined,
       batchNo: effectiveBatchNo,
       sampleId: effectiveSampleId,
-      projectTitle: job?.project || job?.shortName || selectedJobNo,
+      projectTitle: effectiveProjectTitle || job?.project || job?.shortName || selectedJobNo,
       stpCode,
       title: `${stpCode} · ${standardRef.split('·')[0].trim()}`,
-      locationNote: locationNote.trim() || undefined,
+      locationNote: effectiveLocationNote || undefined,
       summary: copyText,
       pass: passStatus,
       signatureDataUrl: signatureDataUrl || undefined,

@@ -469,27 +469,27 @@ export const OfficialWorksheetView: React.FC<OfficialWorksheetViewProps> = ({
             </div>
             <div className="grid grid-cols-12 divide-y divide-slate-400">
               <div className="col-span-3 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Brand of Cement :</div>
-              <div className="col-span-4 px-2 py-1 border-r border-slate-400">{structured.cementBrand || 'Green Island OPC (BS EN 197-1 CEM I 52.5N)'}</div>
+              <div className="col-span-4 px-2 py-1 border-r border-slate-400">{structured.cementBrand || '—'}</div>
               <div className="col-span-2 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Quantity :</div>
-              <div className="col-span-3 px-2 py-1 font-mono">{structured.cementQty || '50 kg (1 Bag)'}</div>
+              <div className="col-span-3 px-2 py-1 font-mono">{structured.cementQty || '—'}</div>
 
               <div className="col-span-3 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Brand of admixture :</div>
-              <div className="col-span-4 px-2 py-1 border-r border-slate-400">{structured.admixtureBrand || 'Sika Grout Aid / Cebex 100'}</div>
+              <div className="col-span-4 px-2 py-1 border-r border-slate-400">{structured.admixtureBrand || '—'}</div>
               <div className="col-span-2 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Quantity :</div>
-              <div className="col-span-3 px-2 py-1 font-mono">{structured.admixtureQty || '0.225 kg'}</div>
+              <div className="col-span-3 px-2 py-1 font-mono">{structured.admixtureQty || '—'}</div>
 
               <div className="col-span-3 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Water :</div>
-              <div className="col-span-4 px-2 py-1 border-r border-slate-400">{structured.waterSource || 'Mains Potable Water (WSD)'}</div>
+              <div className="col-span-4 px-2 py-1 border-r border-slate-400">{structured.waterSource || '—'}</div>
               <div className="col-span-2 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Quantity :</div>
-              <div className="col-span-3 px-2 py-1 font-mono">{structured.waterQty || '21.0 L'}</div>
+              <div className="col-span-3 px-2 py-1 font-mono">{structured.waterQty || '—'}</div>
 
               <div className="col-span-3 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Water / Cement Ratio :</div>
-              <div className="col-span-3 px-2 py-1 font-mono font-bold border-r border-slate-400">{structured.wcRatio || '0.42'}</div>
+              <div className="col-span-3 px-2 py-1 font-mono font-bold border-r border-slate-400">{structured.wcRatio || '—'}</div>
               <div className="col-span-3 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Ambient Temperature :</div>
-              <div className="col-span-3 px-2 py-1 font-mono">{structured.ambientTempText || siteForm.ambientTemp}</div>
+              <div className="col-span-3 px-2 py-1 font-mono">{structured.ambientTempText || siteForm.ambientTemp || '—'}</div>
 
               <div className="col-span-3 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Water Temperature :</div>
-              <div className="col-span-3 px-2 py-1 font-mono border-r border-slate-400">{structured.waterTempText || '25.3 °C'}</div>
+              <div className="col-span-3 px-2 py-1 font-mono border-r border-slate-400">{structured.waterTempText || '—'}</div>
               <div className="col-span-3 bg-slate-50 px-2 py-1 font-bold border-r border-slate-400">Date of Testing :</div>
               <div className="col-span-3 px-2 py-1 font-mono font-bold">{structured.testDateIso || dateOnly}</div>
             </div>
@@ -497,8 +497,14 @@ export const OfficialWorksheetView: React.FC<OfficialWorksheetViewProps> = ({
 
           <div className="border border-slate-800 bg-slate-50 px-2.5 py-1 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-bold">
             <span>Site conditions of test location:</span>
-            <span>Safe access provided: ( ✓ ) Yes &nbsp; ( &nbsp; ) No</span>
-            <span>Safe working area provided: ( ✓ ) Yes &nbsp; ( &nbsp; ) No</span>
+            <span>
+              Safe access provided: {structured.safeAccess === 'yes' ? '( ✓ ) Yes' : '(   ) Yes'} &nbsp;{' '}
+              {structured.safeAccess === 'no' ? '( ✓ ) No' : '(   ) No'}
+            </span>
+            <span>
+              Safe working area provided: {structured.safeWorkingArea === 'yes' ? '( ✓ ) Yes' : '(   ) Yes'} &nbsp;{' '}
+              {structured.safeWorkingArea === 'no' ? '( ✓ ) No' : '(   ) No'}
+            </span>
           </div>
 
           <div className="border-2 border-slate-900 overflow-x-auto">
@@ -508,64 +514,106 @@ export const OfficialWorksheetView: React.FC<OfficialWorksheetViewProps> = ({
                   <th rowSpan={3} className="border-r border-slate-800 px-1.5 py-1">Time</th>
                   <th rowSpan={3} className="border-r border-slate-800 px-2 py-1">Elapsed Time</th>
                   <th colSpan={4} className="border-r border-slate-900 px-2 py-1">
-                    Specimen No. 1 (Initial {structured.unit === 'mL' ? 'V1' : 'H1'} = {structured.v1} {structured.unit})
+                    Specimen No. 1 (H1 = {structured.specimenH1?.[0] ?? structured.v1} {structured.unit})
                   </th>
-                  <th colSpan={4} className="border-r border-slate-900 px-2 py-1 text-slate-600">
-                    Specimen No. 2
+                  <th colSpan={4} className="border-r border-slate-900 px-2 py-1">
+                    Specimen No. 2 (H1 = {structured.specimenH1?.[1] ?? structured.v1} {structured.unit})
                   </th>
-                  <th colSpan={4} className="px-2 py-1 text-slate-600">
-                    Specimen No. 3
+                  <th colSpan={4} className="px-2 py-1">
+                    Specimen No. 3 (H1 = {structured.specimenH1?.[2] ?? structured.v1} {structured.unit})
                   </th>
                 </tr>
                 <tr className="border-b border-slate-800 bg-slate-50 font-bold">
                   <th colSpan={2} className="border-r border-slate-800 px-1.5 py-0.5">Reading ({structured.unit})</th>
                   <th rowSpan={2} className="border-r border-slate-800 px-1.5 py-0.5">Bleeding (%)</th>
                   <th rowSpan={2} className="border-r border-slate-900 px-1.5 py-0.5">Expansion (%)</th>
-                  <th colSpan={2} className="border-r border-slate-800 px-1.5 py-0.5 text-slate-500">Reading ({structured.unit})</th>
-                  <th rowSpan={2} className="border-r border-slate-800 px-1 py-0.5 text-slate-500">Bleed (%)</th>
-                  <th rowSpan={2} className="border-r border-slate-900 px-1 py-0.5 text-slate-500">Exp (%)</th>
-                  <th colSpan={2} className="border-r border-slate-800 px-1.5 py-0.5 text-slate-500">Reading ({structured.unit})</th>
-                  <th rowSpan={2} className="border-r border-slate-800 px-1 py-0.5 text-slate-500">Bleed (%)</th>
-                  <th rowSpan={2} className="px-1 py-0.5 text-slate-500">Exp (%)</th>
+                  <th colSpan={2} className="border-r border-slate-800 px-1.5 py-0.5">Reading ({structured.unit})</th>
+                  <th rowSpan={2} className="border-r border-slate-800 px-1 py-0.5">Bleed (%)</th>
+                  <th rowSpan={2} className="border-r border-slate-900 px-1 py-0.5">Exp (%)</th>
+                  <th colSpan={2} className="border-r border-slate-800 px-1.5 py-0.5">Reading ({structured.unit})</th>
+                  <th rowSpan={2} className="border-r border-slate-800 px-1 py-0.5">Bleed (%)</th>
+                  <th rowSpan={2} className="px-1 py-0.5">Exp (%)</th>
                 </tr>
                 <tr className="border-b-2 border-slate-900 bg-slate-50 font-bold text-[10px]">
                   <th className="border-r border-slate-800 px-1.5 py-0.5">Bleed Water</th>
                   <th className="border-r border-slate-800 px-1.5 py-0.5">Grout</th>
-                  <th className="border-r border-slate-800 px-1 py-0.5 text-slate-500">Water</th>
-                  <th className="border-r border-slate-800 px-1 py-0.5 text-slate-500">Grout</th>
-                  <th className="border-r border-slate-800 px-1 py-0.5 text-slate-500">Water</th>
-                  <th className="border-r border-slate-800 px-1 py-0.5 text-slate-500">Grout</th>
+                  <th className="border-r border-slate-800 px-1 py-0.5">Bleed Water</th>
+                  <th className="border-r border-slate-800 px-1 py-0.5">Grout</th>
+                  <th className="border-r border-slate-800 px-1 py-0.5">Bleed Water</th>
+                  <th className="border-r border-slate-800 px-1 py-0.5">Grout</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-400 font-mono">
-                {structured.intervals.map((iv, idx) => {
-                  const mins = [15, 30, 60, 120, 180, 240, 1440][idx] || (idx + 1) * 30;
-                  const hh = String((10 + Math.floor(mins / 60)) % 24).padStart(2, '0');
-                  const mm = String(mins % 60).padStart(2, '0');
-                  return (
-                    <tr key={idx}>
-                      <td className="border-r border-slate-800 px-1.5 py-1">{hh}:{mm}</td>
-                      <td className="border-r border-slate-800 px-2 py-1 font-sans font-bold">{iv.timeLabel}</td>
-                      <td className="border-r border-slate-800 px-1.5 py-1 font-bold">{iv.v2}</td>
-                      <td className="border-r border-slate-800 px-1.5 py-1 font-bold">{iv.vg}</td>
-                      <td className="border-r border-slate-800 px-1.5 py-1 font-extrabold text-brand-deep">{iv.bleedPct.toFixed(1)}</td>
-                      <td className="border-r border-slate-900 px-1.5 py-1 font-bold">{iv.expPct.toFixed(1)}</td>
-                      <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
-                      <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
-                      <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
-                      <td className="border-r border-slate-900 px-1 py-1 text-slate-400">—</td>
-                      <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
-                      <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
-                      <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
-                      <td className="px-1 py-1 text-slate-400">—</td>
-                    </tr>
-                  );
-                })}
+                {structured.sheetRows && structured.sheetRows.length > 0
+                  ? structured.sheetRows
+                      .filter(
+                        (row, i) =>
+                          i < 7 ||
+                          row.timeText ||
+                          row.elapsedLabel ||
+                          row.s1?.bleedWater != null ||
+                          row.s2?.bleedWater != null ||
+                          row.s3?.bleedWater != null
+                      )
+                      .map((row, idx) => (
+                        <tr key={idx}>
+                          <td className="border-r border-slate-800 px-1.5 py-1">{row.timeText || ''}</td>
+                          <td className="border-r border-slate-800 px-2 py-1 font-sans font-bold">
+                            {row.elapsedLabel || ''}
+                          </td>
+                          {([row.s1, row.s2, row.s3] as const).map((sp, sIdx) => (
+                            <React.Fragment key={sIdx}>
+                              <td className="border-r border-slate-800 px-1.5 py-1 font-bold">
+                                {sp?.bleedWater != null ? sp.bleedWater : ''}
+                              </td>
+                              <td className="border-r border-slate-800 px-1.5 py-1 font-bold">
+                                {sp?.grout != null ? sp.grout : ''}
+                              </td>
+                              <td className="border-r border-slate-800 px-1.5 py-1 font-extrabold text-brand-deep">
+                                {sp?.bleedPct != null ? sp.bleedPct.toFixed(1) : ''}
+                              </td>
+                              <td className={`${sIdx < 2 ? 'border-r border-slate-900' : ''} px-1.5 py-1 font-bold`}>
+                                {sp?.expPct != null ? sp.expPct.toFixed(1) : ''}
+                              </td>
+                            </React.Fragment>
+                          ))}
+                        </tr>
+                      ))
+                  : structured.intervals.map((iv, idx) => {
+                      const mins = [15, 30, 45, 60, 120, 180, 1440][idx] || (idx + 1) * 30;
+                      const hh = String((10 + Math.floor(mins / 60)) % 24).padStart(2, '0');
+                      const mm = String(mins % 60).padStart(2, '0');
+                      return (
+                        <tr key={idx}>
+                          <td className="border-r border-slate-800 px-1.5 py-1">{hh}:{mm}</td>
+                          <td className="border-r border-slate-800 px-2 py-1 font-sans font-bold">{iv.timeLabel}</td>
+                          <td className="border-r border-slate-800 px-1.5 py-1 font-bold">{iv.v2}</td>
+                          <td className="border-r border-slate-800 px-1.5 py-1 font-bold">{iv.vg}</td>
+                          <td className="border-r border-slate-800 px-1.5 py-1 font-extrabold text-brand-deep">{iv.bleedPct.toFixed(1)}</td>
+                          <td className="border-r border-slate-900 px-1.5 py-1 font-bold">{iv.expPct.toFixed(1)}</td>
+                          <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
+                          <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
+                          <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
+                          <td className="border-r border-slate-900 px-1 py-1 text-slate-400">—</td>
+                          <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
+                          <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
+                          <td className="border-r border-slate-400 px-1 py-1 text-slate-400">—</td>
+                          <td className="px-1 py-1 text-slate-400">—</td>
+                        </tr>
+                      );
+                    })}
               </tbody>
             </table>
             <div className="border-t-2 border-slate-900 bg-slate-50 px-2.5 py-1.5 text-[10.5px] flex flex-wrap items-center justify-between gap-2">
               <div>
-                <b>Remark:</b> Initial Grout ({structured.unit === 'mL' ? 'V1' : 'H1'}) = <b>{structured.v1} {structured.unit}</b>; Final Bleeding = <b>{structured.finalBleedPct.toFixed(1)}%</b> (Spec ≤ {structured.specLimitPct.toFixed(1)}% → <b>{structured.isPass ? 'PASS' : 'EXCEED'}</b>); Free Expansion = <b>{structured.finalExpPct >= 0 ? '+' : ''}{structured.finalExpPct.toFixed(1)}%</b>.
+                <b>Remark:</b>{' '}
+                {structured.specimenH1
+                  ? `Initial Height H1: S1=${structured.specimenH1[0]}mm, S2=${structured.specimenH1[1]}mm, S3=${structured.specimenH1[2]}mm. `
+                  : `Initial Grout (${structured.unit === 'mL' ? 'V1' : 'H1'}) = ${structured.v1} ${structured.unit}. `}
+                {structured.remark ? `${structured.remark} ` : ''}
+                Final Bleeding = <b>{structured.finalBleedPct.toFixed(1)}%</b> (Spec ≤ {structured.specLimitPct.toFixed(1)}% →{' '}
+                <b>{structured.isPass ? 'PASS' : 'EXCEED'}</b>); Free Expansion ={' '}
+                <b>{structured.finalExpPct >= 0 ? '+' : ''}{structured.finalExpPct.toFixed(1)}%</b>.
               </div>
               <div className="font-mono text-[10px]">
                 Apparatus: {findEq(['gmc', 'pmc', 'sr', 'cyl'], 'LT-PMC-01')} · {findEq(['lv', 'level'], 'LT-LV-01')}
