@@ -4,6 +4,7 @@ import {
   OfficialTemplateMeta,
   SonicStructuredPayload,
   StructuredCalcPayload,
+  BleedingSheetRow,
 } from '../utils/completedWorksheetGenerator';
 import {
   HoklasWorksheetEquipmentRow,
@@ -151,6 +152,301 @@ export const OfficialWorksheetView: React.FC<OfficialWorksheetViewProps> = ({
     );
     return found?.code || fallback;
   };
+
+  if (cleanStp === 'BL' && structured?.kind === 'BL') {
+    const h1Arr = structured.specimenH1 || [structured.v1, structured.v1, structured.v1];
+    const blRows: BleedingSheetRow[] =
+      structured.sheetRows && structured.sheetRows.length > 0
+        ? structured.sheetRows.filter(
+            (row, i) =>
+              i < 7 ||
+              row.timeText ||
+              row.elapsedLabel ||
+              row.s1?.bleedWater != null ||
+              row.s2?.bleedWater != null ||
+              row.s3?.bleedWater != null
+          )
+        : structured.intervals.map((iv, idx) => {
+            const mins = [15, 30, 45, 60, 120, 180, 1440][idx] || (idx + 1) * 30;
+            const hh = String((10 + Math.floor(mins / 60)) % 24).padStart(2, '0');
+            const mm = String(mins % 60).padStart(2, '0');
+            return {
+              timeText: `${hh}:${mm}`,
+              elapsedLabel: iv.timeLabel,
+              s1: { bleedWater: iv.v2, grout: iv.vg, bleedPct: iv.bleedPct, expPct: iv.expPct },
+              s2: {},
+              s3: {},
+            };
+          });
+
+    return (
+      <div className="light-island bg-white font-sans text-[11px] leading-snug text-slate-950 space-y-3 p-2">
+        {/* Official FST04-GTT-C940-3-261001 Paper Letterhead */}
+        <div className="flex items-start justify-between gap-3">
+          <img
+            src="/labtech-logo.png"
+            alt="LaBTECH"
+            className="h-10 w-auto object-contain"
+            referrerPolicy="no-referrer"
+          />
+          <div className="text-center flex-1">
+            <div className="text-sm font-black tracking-wide uppercase">WORKSHEET</div>
+            <div className="text-xs font-bold">Bleeding and free expansion of grout</div>
+          </div>
+          <div className="font-mono text-[10.5px] font-bold text-slate-900 text-right">
+            FST04-GTT-C940-3-261001
+          </div>
+        </div>
+
+        <div className="grid grid-cols-12 gap-4 pt-1">
+          <div className="col-span-6 flex items-baseline gap-2">
+            <span className="w-28 shrink-0">Test Method</span>
+            <span>:</span>
+            <span className="font-bold">ASTM C940 - 22</span>
+          </div>
+          <div className="col-span-6 flex items-baseline gap-2">
+            <span className="w-28 shrink-0">Job Reference No</span>
+            <span>:</span>
+            <span className="flex-1 border-b border-slate-900 font-mono font-bold px-1">
+              {structured.jobRefNo || siteForm.jobRefNo || reportRefNo}
+            </span>
+          </div>
+        </div>
+
+        {/* Information Supplied by Client */}
+        <div className="space-y-1">
+          <div className="font-bold underline underline-offset-2">Information Supplied by Client</div>
+          <div className="grid grid-cols-12 gap-x-4 gap-y-1">
+            <div className="col-span-12 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Client</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-semibold">
+                {structured.clientName || siteForm.clientName || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-12 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Project</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-semibold">
+                {structured.projectTitle || siteForm.projectTitle || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Test Location</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1">
+                {structured.testLocation || siteForm.siteLocation || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-5 flex items-baseline gap-2">
+              <span className="w-24 shrink-0">Contract No</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">
+                {structured.contractNo || siteForm.companyProjNo || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Batch No</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">
+                {structured.batchNo || siteForm.batchNo || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-5 flex items-baseline gap-2">
+              <span className="w-24 shrink-0">Works order No</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">
+                {structured.worksOrderNo || siteForm.worksOrderNo || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-12 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Location in Work</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1">
+                {structured.locationInWork || siteForm.locationNote || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-12 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Sample identification No</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">
+                {structured.sampleId || siteForm.sampleId || '\u00A0'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t-2 border-b border-slate-900 h-1" />
+
+        {/* Sample Information */}
+        <div className="space-y-1">
+          <div className="font-bold underline underline-offset-2">Sample Information</div>
+          <div className="grid grid-cols-12 gap-x-4 gap-y-1">
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Brand of Cement</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1">{structured.cementBrand || '\u00A0'}</span>
+            </div>
+            <div className="col-span-5 flex items-baseline gap-2">
+              <span className="w-20 shrink-0">Quantity</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.cementQty || '\u00A0'}</span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Brand of admixture</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1">{structured.admixtureBrand || '\u00A0'}</span>
+            </div>
+            <div className="col-span-5 flex items-baseline gap-2">
+              <span className="w-20 shrink-0">Quantity</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.admixtureQty || '\u00A0'}</span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Water</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1">{structured.waterSource || '\u00A0'}</span>
+            </div>
+            <div className="col-span-5 flex items-baseline gap-2">
+              <span className="w-20 shrink-0">Quantity</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.waterQty || '\u00A0'}</span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Water / Cement Ratio</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.wcRatio || '\u00A0'}</span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Ambient Temperature</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">
+                {structured.ambientTempText || siteForm.ambientTemp || '\u00A0'}
+              </span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Water Temperature</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.waterTempText || '\u00A0'}</span>
+            </div>
+            <div className="col-span-7 flex items-baseline gap-2">
+              <span className="w-36 shrink-0">Date of Testing</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.testDateIso || dateOnly}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Site conditions */}
+        <div className="border-t-2 border-b-2 border-slate-900 py-1 space-y-0.5 text-[10.5px]">
+          <div className="font-bold">Site conditions of test location:</div>
+          <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+            <span>
+              Safe access provided: &nbsp; {structured.safeAccess === 'yes' ? '( ✓ )' : '(   )'} Yes &nbsp;&nbsp;{' '}
+              {structured.safeAccess === 'no' ? '( ✓ )' : '(   )'} No
+            </span>
+            <span>
+              Safe working area provided: &nbsp; {structured.safeWorkingArea === 'yes' ? '( ✓ )' : '(   )'} Yes &nbsp;&nbsp;{' '}
+              {structured.safeWorkingArea === 'no' ? '( ✓ )' : '(   )'} No
+            </span>
+          </div>
+        </div>
+
+        {/* 14-Column 3-Specimen Table */}
+        <div className="border-2 border-slate-900">
+          <table className="w-full border-collapse text-center text-[10px]">
+            <thead>
+              <tr className="border-b border-slate-900 font-bold">
+                <th rowSpan={3} className="border-r border-slate-800 px-1 py-1">Time</th>
+                <th rowSpan={3} className="border-r border-slate-900 px-1 py-1">Elapsed Time</th>
+                <th colSpan={4} className="border-r-2 border-slate-900 px-1 py-1">Specimen No. 1</th>
+                <th colSpan={4} className="border-r-2 border-slate-900 px-1 py-1">Specimen No. 2</th>
+                <th colSpan={4} className="px-1 py-1">Specimen No. 3</th>
+              </tr>
+              <tr className="border-b border-slate-800 font-bold">
+                <th colSpan={2} className="border-r border-slate-800 px-1 py-0.5">Reading (mm)</th>
+                <th rowSpan={2} className="border-r border-slate-800 px-1 py-0.5">Bleeding (%)</th>
+                <th rowSpan={2} className="border-r-2 border-slate-900 px-1 py-0.5">Expansion (%)</th>
+                <th colSpan={2} className="border-r border-slate-800 px-1 py-0.5">Reading (mm)</th>
+                <th rowSpan={2} className="border-r border-slate-800 px-1 py-0.5">Bleeding (%)</th>
+                <th rowSpan={2} className="border-r-2 border-slate-900 px-1 py-0.5">Expansion (%)</th>
+                <th colSpan={2} className="border-r border-slate-800 px-1 py-0.5">Reading (mm)</th>
+                <th rowSpan={2} className="border-r border-slate-800 px-1 py-0.5">Bleeding (%)</th>
+                <th rowSpan={2} className="px-1 py-0.5">Expansion (%)</th>
+              </tr>
+              <tr className="border-b-2 border-slate-900 font-semibold text-[9.5px]">
+                <th className="border-r border-slate-800 px-1 py-0.5">Bleed Water</th>
+                <th className="border-r border-slate-800 px-1 py-0.5">Grout</th>
+                <th className="border-r border-slate-800 px-1 py-0.5">Bleed Water</th>
+                <th className="border-r border-slate-800 px-1 py-0.5">Grout</th>
+                <th className="border-r border-slate-800 px-1 py-0.5">Bleed Water</th>
+                <th className="border-r border-slate-800 px-1 py-0.5">Grout</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-400 font-mono">
+              {blRows.map((row, idx) => (
+                <tr key={idx}>
+                  <td className="border-r border-slate-800 px-1 py-1">{row.timeText || ''}</td>
+                  <td className="border-r border-slate-900 px-1 py-1 font-sans font-semibold">{row.elapsedLabel || ''}</td>
+                  {([row.s1, row.s2, row.s3] as const).map((sp, sIdx) => (
+                    <React.Fragment key={sIdx}>
+                      <td className="border-r border-slate-400 px-1 py-1">{sp?.bleedWater != null ? sp.bleedWater : ''}</td>
+                      <td className="border-r border-slate-400 px-1 py-1">{sp?.grout != null ? sp.grout : ''}</td>
+                      <td className="border-r border-slate-400 px-1 py-1 font-bold">{sp?.bleedPct != null ? sp.bleedPct.toFixed(1) : ''}</td>
+                      <td className={`${sIdx < 2 ? 'border-r-2 border-slate-900' : ''} px-1 py-1 font-bold`}>
+                        {sp?.expPct != null ? sp.expPct.toFixed(1) : ''}
+                      </td>
+                    </React.Fragment>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Remark & Tested By / Checked By */}
+        <div className="flex items-baseline gap-2 pt-1">
+          <span className="shrink-0">Remark:</span>
+          <span className="flex-1 border-b border-slate-900 px-1">
+            {`Initial Height H1: S1=${h1Arr[0]}mm, S2=${h1Arr[1]}mm, S3=${h1Arr[2]}mm.${structured.remark ? ` ${structured.remark}` : ''}`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-12 gap-6 pt-2">
+          <div className="col-span-6 space-y-2">
+            <div className="flex items-end gap-2">
+              <span className="w-20 shrink-0">Tested By</span>
+              <span>:</span>
+              <div className="flex-1 border-b border-slate-900 px-1 flex items-center justify-between min-h-[28px]">
+                <span className="font-semibold">{structured.testedBy || activeOperator}</span>
+                {operatorSigDataUrl && <img src={operatorSigDataUrl} alt="Operator Sig" className="h-7 w-auto object-contain" />}
+              </div>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="w-20 shrink-0">Date:</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.testedDate || structured.testDateIso || dateOnly}</span>
+            </div>
+          </div>
+          <div className="col-span-6 space-y-2">
+            <div className="flex items-end gap-2">
+              <span className="w-20 shrink-0">Checked By</span>
+              <span>:</span>
+              <div className="flex-1 border-b border-slate-900 px-1 flex items-center justify-between min-h-[28px]">
+                <span className="font-semibold">{structured.checkedBy || activeSignatory}</span>
+                {signatorySigDataUrl && <img src={signatorySigDataUrl} alt="Checked Sig" className="h-7 w-auto object-contain" />}
+              </div>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="w-20 shrink-0">Date:</span>
+              <span>:</span>
+              <span className="flex-1 border-b border-slate-900 px-1 font-mono">{structured.checkedDate || structured.testDateIso || dateOnly}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="light-island font-sans text-[11px] leading-snug text-slate-950 space-y-3">
