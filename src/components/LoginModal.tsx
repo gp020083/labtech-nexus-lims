@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import labtechLogoUrl from '../assets/labtech-logo.png';
 import { createPortal } from 'react-dom';
 import { useApp } from '../store';
 import { usePrefs, FontScale } from '../prefs';
@@ -128,7 +129,7 @@ export const LoginScreen: React.FC = () => {
       <div className="blueprint-bg hidden lg:col-span-7 lg:flex flex-col justify-between p-12 text-white border-r border-slate-800/80">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-white px-3.5 py-2 shadow-sm">
-            <img src="/labtech-logo.png" alt="LaBTECH" className="h-8 w-auto" />
+            <img src={labtechLogoUrl} alt="LaBTECH" className="h-8 w-auto" />
           </div>
           <span className="rounded-full bg-blue-500/20 px-3.5 py-1 text-xs font-extrabold text-blue-300 ring-1 ring-blue-400/30">
             HOKLAS 298 · Kin Wing UAT Server &amp; Field Hub
@@ -182,7 +183,7 @@ export const LoginScreen: React.FC = () => {
       <div className="col-span-12 lg:col-span-5 flex flex-col justify-center bg-white px-6 py-10 sm:px-10">
         <div className="mx-auto w-full max-w-md space-y-5">
           <div className="flex items-center justify-between gap-2">
-            <img src="/labtech-logo.png" alt="LaBTECH" className="h-9 w-auto lg:hidden" />
+            <img src={labtechLogoUrl} alt="LaBTECH" className="h-9 w-auto lg:hidden" />
             <div className="ml-auto flex items-center gap-1.5">
               <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-extrabold">
                 {(['md', 'lg', 'xl'] as FontScale[]).map((s, idx) => (

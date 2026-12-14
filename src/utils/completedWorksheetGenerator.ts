@@ -7,6 +7,7 @@ import {
   fillXlsxTemplateBuffer,
   getTemplatePublicPath,
 } from './xlsxTemplateFiller';
+import { getEmbeddedTemplateBytes } from './embeddedTemplates';
 
 export const LABTECH_COMPANY_HEADER = {
   nameEn: 'LabTech Testing Limited',
@@ -891,15 +892,19 @@ export function buildCompletedExcelWorkbookXml(params: CompletedExcelGeneratorPa
 export function triggerCompletedExcelDownload(params: CompletedExcelGeneratorParams): string {
   const { fileName, xmlContent, cellMaps } = buildCompletedExcelWorkbookXml(params);
   const templateUrl = getTemplatePublicPath(params.stpCode);
+  const embeddedBytes = getEmbeddedTemplateBytes(params.stpCode);
 
-  if (typeof window !== 'undefined' && typeof fetch === 'function') {
-    fetch(templateUrl)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.arrayBuffer();
-      })
-      .then((ab) =>
-        fillXlsxTemplateBuffer(new Uint8Array(ab), cellMaps, {
+  if (typeof window !== 'undefined') {
+    const loadTemplateBytes: Promise<Uint8Array> = embeddedBytes
+      ? Promise.resolve(embeddedBytes)
+      : fetch(templateUrl).then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.arrayBuffer().then((ab) => new Uint8Array(ab));
+        });
+
+    loadTemplateBytes
+      .then((tplBytes) =>
+        fillXlsxTemplateBuffer(tplBytes, cellMaps, {
           fitToSinglePage: (params.stpCode || '').trim().toUpperCase() === 'BL',
         })
       )

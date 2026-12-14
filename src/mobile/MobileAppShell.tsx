@@ -1,4 +1,5 @@
 import React from 'react';
+import labtechLogoUrl from '../assets/labtech-logo.png';
 import { usePrefs } from '../prefs';
 import { FieldTabId, AccountMenu } from '../components/FieldNavShell';
 import { CalcToolId } from '../pages/ToolsPage';
@@ -34,7 +35,7 @@ export const MobileAppShell: React.FC<{
       <header className="pt-safe sticky top-0 z-30 w-full max-w-[100vw] border-b border-slate-200/90 bg-white/95 backdrop-blur-xl">
         <div className="flex w-full items-center justify-between gap-2 px-3 py-2">
           <img
-            src="/labtech-logo.png"
+            src={labtechLogoUrl}
             alt="LaBTECH"
             className="block h-6 w-[92px] min-w-[92px] shrink-0 object-contain object-left"
           />

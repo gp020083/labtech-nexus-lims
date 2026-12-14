@@ -1,4 +1,5 @@
 import React from 'react';
+import labtechLogoUrl from '../assets/labtech-logo.png';
 import {
   LABTECH_COMPANY_HEADER,
   OfficialTemplateMeta,
@@ -184,7 +185,7 @@ export const OfficialWorksheetView: React.FC<OfficialWorksheetViewProps> = ({
         {/* Official FST04-GTT-C940-3-261001 Paper Letterhead */}
         <div className="flex items-start justify-between gap-3">
           <img
-            src="/labtech-logo.png"
+            src={labtechLogoUrl}
             alt="LaBTECH"
             className="h-10 w-auto object-contain"
             referrerPolicy="no-referrer"
@@ -467,7 +468,7 @@ export const OfficialWorksheetView: React.FC<OfficialWorksheetViewProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
-              src="/labtech-logo.png"
+              src={labtechLogoUrl}
               alt="LaBTECH"
               className="h-10 w-auto object-contain"
               referrerPolicy="no-referrer"

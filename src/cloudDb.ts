@@ -7,11 +7,23 @@ export const DEFAULT_GDRIVE_WEBAPP_URL =
   ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_GDRIVE_WEBAPP_URL) || '';
 export const GDRIVE_API_SECRET = 'labtech-gdrive-2026';
 
+export function isVercelOrLocalHost(): boolean {
+  if (typeof window === 'undefined') return true;
+  const h = window.location.hostname;
+  return h.endsWith('.vercel.app') || h.endsWith('.pages.dev') || h === 'localhost' || h === '127.0.0.1';
+}
+
 export function resolveCloudApiUrl(): string {
-  if (typeof window === 'undefined' || window.location.hostname.endsWith('.vercel.app')) {
+  if (isVercelOrLocalHost()) {
     return BUILTIN_CLOUD_API_URL;
   }
-  return `${PRODUCTION_ORIGIN}${BUILTIN_CLOUD_API_URL}`;
+  return getCustomDriveWebAppUrl() || `${PRODUCTION_ORIGIN}${BUILTIN_CLOUD_API_URL}`;
+}
+
+function postHeadersForUrl(url: string): Record<string, string> {
+  return url.includes('script.google.com')
+    ? { 'Content-Type': 'text/plain;charset=utf-8' }
+    : { 'Content-Type': 'application/json;charset=utf-8' };
 }
 
 export function getCustomDriveWebAppUrl(): string {
@@ -40,7 +52,8 @@ export async function saveServerDriveWebAppUrl(url: string): Promise<{ ok: boole
   try {
     const res = await fetch(apiUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json;charset=utf-8' },
+      redirect: 'follow',
+      headers: postHeadersForUrl(apiUrl),
       body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'setDriveUrl', driveUrl: url.trim() }),
     });
     if (res.ok) return (await res.json()) as { ok: boolean; driveConnected?: boolean; driveSynced?: boolean };
@@ -59,10 +72,11 @@ export interface CloudDbLoadResult<T> {
 
 export async function fetchDriveDbState<T>(): Promise<CloudDbLoadResult<T> | null> {
   const apiUrl = resolveCloudApiUrl();
+  const apiSep = apiUrl.includes('?') ? '&' : '?';
   try {
     const res = await fetch(
-      `${apiUrl}?action=loadDb&secret=${encodeURIComponent(GDRIVE_API_SECRET)}&_t=${Date.now()}`,
-      { method: 'GET', cache: 'no-store' }
+      `${apiUrl}${apiSep}action=loadDb&secret=${encodeURIComponent(GDRIVE_API_SECRET)}&_t=${Date.now()}`,
+      { method: 'GET', redirect: 'follow', cache: 'no-store' }
     );
     if (res.ok) {
       const data = (await res.json()) as CloudDbLoadResult<T>;
@@ -73,8 +87,8 @@ export async function fetchDriveDbState<T>(): Promise<CloudDbLoadResult<T> | nul
 
   const customUrl = getCustomDriveWebAppUrl();
   if (!customUrl) return null;
-  const sep = customUrl.includes('?') ? '&' : '?';
-  const res = await fetch(`${customUrl}${sep}action=loadDb&secret=${encodeURIComponent(GDRIVE_API_SECRET)}&_t=${Date.now()}`, {
+  const customSep = customUrl.includes('?') ? '&' : '?';
+  const res = await fetch(`${customUrl}${customSep}action=loadDb&secret=${encodeURIComponent(GDRIVE_API_SECRET)}&_t=${Date.now()}`, {
     method: 'GET',
     redirect: 'follow',
     cache: 'no-store',
@@ -96,7 +110,8 @@ export async function saveDriveDbState(state: unknown): Promise<{ ok: boolean; r
   try {
     const res = await fetch(apiUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json;charset=utf-8' },
+      redirect: 'follow',
+      headers: postHeadersForUrl(apiUrl),
       body: bodyStr,
       keepalive: canKeepAlive,
     });
@@ -140,7 +155,8 @@ export async function uploadFileToDrive(params: {
   try {
     const res = await fetch(apiUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json;charset=utf-8' },
+      redirect: 'follow',
+      headers: postHeadersForUrl(apiUrl),
       body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'uploadFile', ...restParams }),
       signal,
     });
@@ -224,7 +240,8 @@ export async function uploadBatchFilesToDrive(
       }
       const res = await fetch(apiUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json;charset=utf-8' },
+        redirect: 'follow',
+        headers: postHeadersForUrl(apiUrl),
         body: JSON.stringify({ secret: GDRIVE_API_SECRET, action: 'uploadBatch', files }),
         signal,
       });

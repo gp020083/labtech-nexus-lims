@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import labtechLogoUrl from '../assets/labtech-logo.png';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
 import { usePermissions } from '../permissions';
@@ -155,7 +156,7 @@ export const FieldNavShell: React.FC<{
     <>
       <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-56 lg:flex-col border-r border-slate-200/85 bg-white">
         <div className="flex items-center gap-2 px-5 py-4">
-          <img src="/labtech-logo.png" alt="LaBTECH" className="h-7 w-[108px] min-w-[108px] shrink-0 object-contain object-left" />
+          <img src={labtechLogoUrl} alt="LaBTECH" className="h-7 w-[108px] min-w-[108px] shrink-0 object-contain object-left" />
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
@@ -195,7 +196,7 @@ export const FieldNavShell: React.FC<{
 
       <header className="sticky top-0 z-20 lg:pl-56 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2.5 px-3 py-2 sm:px-6 lg:px-8">
-          <img src="/labtech-logo.png" alt="LaBTECH" className="lg:hidden block h-6 w-[88px] min-w-[88px] shrink-0 object-contain object-left" />
+          <img src={labtechLogoUrl} alt="LaBTECH" className="lg:hidden block h-6 w-[88px] min-w-[88px] shrink-0 object-contain object-left" />
 
           <button
             type="button"

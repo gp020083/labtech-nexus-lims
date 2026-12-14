@@ -69,18 +69,18 @@ export function dataUrlToBlobUrl(dataUrl: string): string {
 }
 
 export function resolveDocLink(rawUrl?: string, fileName = ''): ResolvedDocLink {
-  const effectiveUrl =
-    rawUrl &&
-    rawUrl.startsWith('/api/db?') &&
-    typeof window !== 'undefined' &&
-    !window.location.hostname.endsWith('.vercel.app')
-      ? `https://labtech-nexus-lims.vercel.app${rawUrl}`
-      : rawUrl;
+  const isVercelOrLocal =
+    typeof window === 'undefined' ||
+    window.location.hostname.endsWith('.vercel.app') ||
+    window.location.hostname.endsWith('.pages.dev') ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
+  const effectiveUrl = rawUrl;
   const clean = effectiveUrl ? effectiveUrl.split('?')[0] : '';
   const companionPdf = getCompanionPdfUrl(effectiveUrl);
-  const driveId = extractDriveId(effectiveUrl);
+  const driveId = extractDriveId(companionPdf) || extractDriveId(effectiveUrl);
 
-  if (companionPdf) {
+  if (isVercelOrLocal && companionPdf) {
     return {
       driveId,
       previewUrl: companionPdf,
@@ -93,7 +93,7 @@ export function resolveDocLink(rawUrl?: string, fileName = ''): ResolvedDocLink 
       kind: 'pdf',
     };
   }
-  if (/^\/server-docs\/.+\.pdf$/i.test(clean)) {
+  if (isVercelOrLocal && /^\/server-docs\/.+\.pdf$/i.test(clean)) {
     return {
       driveId,
       previewUrl: clean,

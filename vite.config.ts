@@ -2,17 +2,40 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { viteSingleFile } from 'vite-plugin-singlefile';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const isGas = mode === 'gas';
+  return {
   server: {
     host: '0.0.0.0',
     port: 3000,
     strictPort: false,
   },
+  build: {
+    outDir: isGas ? 'dist-gas' : 'dist',
+    assetsInlineLimit: isGas ? 100000000 : undefined,
+  },
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({
+    ...(isGas
+      ? [
+          {
+            name: 'gas-pwa-stub',
+            resolveId(id: string) {
+              if (id === 'virtual:pwa-register') return '\0virtual:pwa-register';
+            },
+            load(id: string) {
+              if (id === '\0virtual:pwa-register') {
+                return 'export function registerSW() { return function () {}; }';
+              }
+            },
+          },
+          viteSingleFile(),
+        ]
+      : [
+          VitePWA({
       registerType: 'autoUpdate',
       includeAssets: [
         'favicon.svg',
@@ -146,5 +169,7 @@ export default defineConfig({
         type: 'module',
       },
     }),
+        ]),
   ],
+  };
 });

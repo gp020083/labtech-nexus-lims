@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../store';
+import labtechLogoUrl from '../../assets/labtech-logo.png';
 import { usePrefs } from '../../prefs';
 import { getHkTodayIso } from '../../utils';
 import { formatNearest02, roundToNearestStep } from '../../utils/limsRules';
@@ -705,7 +706,7 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
         {/* Letterhead Row */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <img
-            src="/labtech-logo.png"
+            src={labtechLogoUrl}
             alt="LaBTECH"
             className="h-10 w-auto object-contain"
             referrerPolicy="no-referrer"
