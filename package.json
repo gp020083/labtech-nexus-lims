@@ -10,6 +10,7 @@
     "prebuild": "node scripts/gen-dark-theme.mjs && node scripts/gen-embedded-templates.mjs",
     "build": "tsc -b && vite build",
     "build:gas": "node scripts/gen-dark-theme.mjs && node scripts/gen-embedded-templates.mjs && tsc -b && vite build --mode gas",
+    "build:gh": "node scripts/gen-dark-theme.mjs && node scripts/gen-embedded-templates.mjs && tsc -b && vite build --mode ghpages",
     "lint": "tsc --noEmit",
     "preview": "vite preview"
   },

@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-gas
+dist-gh
 .vercel
 .netlify
 *.local

@@ -6,20 +6,23 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 export default defineConfig(({ mode }) => {
   const isGas = mode === 'gas';
+  const isGh = mode === 'ghpages';
+  const disablePwa = isGas || isGh;
   return {
+  base: isGh ? '/labtech-nexus-lims/' : '/',
   server: {
     host: '0.0.0.0',
     port: 3000,
     strictPort: false,
   },
   build: {
-    outDir: isGas ? 'dist-gas' : 'dist',
+    outDir: isGas ? 'dist-gas' : isGh ? 'dist-gh' : 'dist',
     assetsInlineLimit: isGas ? 100000000 : undefined,
   },
   plugins: [
     react(),
     tailwindcss(),
-    ...(isGas
+    ...(disablePwa
       ? [
           {
             name: 'gas-pwa-stub',
@@ -32,7 +35,7 @@ export default defineConfig(({ mode }) => {
               }
             },
           },
-          viteSingleFile(),
+          ...(isGas ? [viteSingleFile()] : []),
         ]
       : [
           VitePWA({
