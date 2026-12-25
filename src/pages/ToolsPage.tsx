@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
+import { ProjectTestContext } from '../types';
 import { BleedingCalcTool } from '../components/tools/BleedingCalcTool';
 import { PlateLoadCalcTool } from '../components/tools/PlateLoadCalcTool';
 import { KodenVerticalityTool, FlowConeCalcTool, PointLoadCalcTool } from '../components/tools/KodenFlowPointTools';
@@ -33,18 +34,24 @@ export type CalcToolId =
 export const ToolsPage: React.FC<{
   forcedMode?: 'calc' | 'registry' | 'specs' | null;
   forcedTool?: CalcToolId | null;
+  forcedProjectContext?: ProjectTestContext | null;
+  onBackToProject?: (jobNo: string) => void;
   onConsumeJump?: () => void;
-}> = ({ forcedMode, forcedTool, onConsumeJump }) => {
+}> = ({ forcedMode, forcedTool, forcedProjectContext, onBackToProject, onConsumeJump }) => {
   const { calcRecords } = useApp();
   const { tx } = usePrefs();
   const [mode, setMode] = useState<'calc' | 'registry' | 'specs'>('calc');
   const [activeTool, setActiveTool] = useState<CalcToolId>('bleeding');
+  const [activeProjectContext, setActiveProjectContext] = useState<ProjectTestContext | null>(
+    forcedProjectContext || null
+  );
 
   useEffect(() => {
     if (forcedMode) setMode(forcedMode);
     if (forcedTool) setActiveTool(forcedTool);
-    if (forcedMode || forcedTool) onConsumeJump?.();
-  }, [forcedMode, forcedTool, onConsumeJump]);
+    if (forcedProjectContext) setActiveProjectContext(forcedProjectContext);
+    if (forcedMode || forcedTool || forcedProjectContext) onConsumeJump?.();
+  }, [forcedMode, forcedTool, forcedProjectContext, onConsumeJump]);
 
   const calcTools: { id: CalcToolId; Icon: React.ElementType; title: string; sub: string; code: string }[] = [
     { id: 'koden', Icon: Radio, title: 'Koden Test', sub: 'HKCI TM3 · STP02', code: 'KD' },
@@ -98,6 +105,45 @@ export const ToolsPage: React.FC<{
         </div>
       </div>
 
+      {activeProjectContext && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand/30 bg-brand-wash/70 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="rounded-lg bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+              {activeProjectContext.jobNo}
+            </span>
+            <span className="rounded-lg bg-brand px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+              {activeProjectContext.testCode}
+            </span>
+            <span className="font-extrabold text-slate-900 truncate">
+              {activeProjectContext.shortName || activeProjectContext.projectTitle}
+            </span>
+            {activeProjectContext.specProfile && (
+              <span className="rounded-md bg-white border border-brand/25 px-2 py-0.5 text-[11px] font-bold text-brand-deep">
+                {activeProjectContext.specProfile}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onBackToProject && (
+              <button
+                type="button"
+                onClick={() => onBackToProject(activeProjectContext.jobNo)}
+                className="rounded-lg bg-white border border-brand/30 px-2.5 py-1 text-[11px] font-extrabold text-brand-deep hover:bg-brand/10 cursor-pointer"
+              >
+                {tx('返回 Project 工作台', 'Back to Project')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveProjectContext(null)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+            >
+              {tx('清除', 'Clear')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {mode === 'registry' ? (
         <JobRefSummaryView />
       ) : mode === 'specs' ? (
@@ -130,13 +176,13 @@ export const ToolsPage: React.FC<{
             })}
           </div>
 
-          {activeTool === 'bleeding' && <BleedingCalcTool onViewAllSpecs={() => setMode('specs')} />}
-          {activeTool === 'plt' && <PlateLoadCalcTool onViewAllSpecs={() => setMode('specs')} />}
-          {activeTool === 'koden' && <KodenVerticalityTool onViewAllSpecs={() => setMode('specs')} />}
-          {activeTool === 'sonic' && <SonicCalcTool onViewAllSpecs={() => setMode('specs')} />}
-          {activeTool === 'flowcone' && <FlowConeCalcTool onViewAllSpecs={() => setMode('specs')} />}
-          {activeTool === 'pointload' && <PointLoadCalcTool onViewAllSpecs={() => setMode('specs')} />}
-          {activeTool === 'inclinometer' && <InclinometerCalcTool onViewAllSpecs={() => setMode('specs')} />}
+          {activeTool === 'bleeding' && <BleedingCalcTool initialProjectContext={activeProjectContext} onViewAllSpecs={() => setMode('specs')} />}
+          {activeTool === 'plt' && <PlateLoadCalcTool initialProjectContext={activeProjectContext} onViewAllSpecs={() => setMode('specs')} />}
+          {activeTool === 'koden' && <KodenVerticalityTool initialProjectContext={activeProjectContext} onViewAllSpecs={() => setMode('specs')} />}
+          {activeTool === 'sonic' && <SonicCalcTool initialProjectContext={activeProjectContext} onViewAllSpecs={() => setMode('specs')} />}
+          {activeTool === 'flowcone' && <FlowConeCalcTool initialProjectContext={activeProjectContext} onViewAllSpecs={() => setMode('specs')} />}
+          {activeTool === 'pointload' && <PointLoadCalcTool initialProjectContext={activeProjectContext} onViewAllSpecs={() => setMode('specs')} />}
+          {activeTool === 'inclinometer' && <InclinometerCalcTool initialProjectContext={activeProjectContext} onViewAllSpecs={() => setMode('specs')} />}
         </>
       )}
     </div>

@@ -1,6 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { usePrefs } from '../prefs';
 import { FieldCalcPhoto } from '../types';
+import { nowTimestamp } from '../utils';
+import { isAccreditedTestCode } from '../data/officialDocRegistry';
 import {
   MAX_SITE_PHOTOS_PER_RECORD,
   TARGET_DRIVE_UPLOADS_FOLDER_ID,
@@ -90,15 +92,16 @@ export function buildCompressedSiteCameraShotDataUrl(
     ctx.lineWidth = 2;
     ctx.strokeRect(345, 92, 330, 275);
 
-    const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    const ts = `${nowTimestamp()} HKT`;
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 15px monospace';
     ctx.fillText(`📷 SITE CAMERA CAPTURE #${slotIndex + 1}`, 365, 126);
 
+    const methodBadge = isAccreditedTestCode(stpCode) ? 'HOKLAS 298' : 'LABTECH FIELD RECORD';
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '13px monospace';
     ctx.fillText(`JOB / SITE : ${jobNo}`, 365, 160);
-    ctx.fillText(`STP METHOD : ${stpCode} (HOKLAS 298)`, 365, 188);
+    ctx.fillText(`METHOD     : ${stpCode} · ${methodBadge}`, 365, 188);
     ctx.fillText(`TIMESTAMP  : ${ts}`, 365, 216);
     ctx.fillText(`DRIVE DEST : ${TARGET_DRIVE_UPLOADS_FOLDER_NAME}`, 365, 244);
     ctx.fillText(`FOLDER ID  : ${TARGET_DRIVE_UPLOADS_FOLDER_ID.slice(0, 16)}...`, 365, 272);
@@ -140,8 +143,9 @@ export function buildCompressedSiteCameraShotDataUrl(
     ctx.strokeRect(340, 100, 330, 290);
     ctx.fillStyle = '#94a3b8';
     ctx.font = '14px monospace';
+    const sketchBadge = isAccreditedTestCode(stpCode) ? 'HOKLAS 298' : 'LABTECH FIELD RECORD';
     ctx.fillText(`SITE ID   : ${jobNo}`, 365, 145);
-    ctx.fillText(`METHOD    : ${stpCode} (HOKLAS 298)`, 365, 180);
+    ctx.fillText(`METHOD    : ${stpCode} · ${sketchBadge}`, 365, 180);
     ctx.fillText(`LEVEL CHK : Spirit Level OK`, 365, 215);
     ctx.fillText(`CAL LABEL : Verified Valid`, 365, 250);
     ctx.fillStyle = '#4ade80';

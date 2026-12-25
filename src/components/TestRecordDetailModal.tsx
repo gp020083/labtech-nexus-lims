@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { usePermissions } from '../permissions';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
-import { FieldCalcPhoto, FieldCalcRecord, JobItem, SharedDocAttachment } from '../types';
-import { downloadCalcRecordCsv, formatFileSize, readFileAsDataUrl } from '../utils';
+import { FieldCalcPhoto, FieldCalcRecord, JobItem, ReportWorkflowStage, SharedDocAttachment } from '../types';
+import { getStaffFqs49Role } from '../utils/limsRules';
+import { downloadCalcRecordCsv, formatFileSize, nowTimestamp, readFileAsDataUrl } from '../utils';
 import { compressSitePhotoFile } from '../utils/sitePhotoUtils';
 import { Badge } from './Badge';
 import { HoklasReportPreview } from './HoklasReportPreview';
@@ -55,7 +56,7 @@ export const TestRecordDetailModal: React.FC<{
 
   const handleUploadDoc = async (kind: 'worksOrder' | 'worksheet', file: File) => {
     const dataUrl = await readFileAsDataUrl(file);
-    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const now = nowTimestamp();
     const doc: SharedDocAttachment = {
       id: `${kind}-${Date.now()}`,
       fileName: file.name,
@@ -186,6 +187,88 @@ export const TestRecordDetailModal: React.FC<{
                 </div>
               </div>
             </div>
+
+            {/* Block 0: Formal Report 5-Stage Tracking */}
+            {(() => {
+              const STAGES: { key: ReportWorkflowStage; zh: string; en: string }[] = [
+                { key: 'field_done', zh: '現場完測', en: 'Field Done' },
+                { key: 'draft_report', zh: '草稿報告', en: 'Draft Report' },
+                { key: 'as_reviewed', zh: 'AS 覆核', en: 'AS Review' },
+                { key: 'issued', zh: '正式簽發', en: 'Issued' },
+                { key: 'delivered', zh: '已交付客戶', en: 'Delivered' },
+              ];
+              const currentStage: ReportWorkflowStage =
+                liveRecord.reportStage || (liveRecord.worksheetAttachment ? 'draft_report' : 'field_done');
+              const currentIdx = Math.max(0, STAGES.findIndex((s) => s.key === currentStage));
+
+              const handleSetStage = (nextStage: ReportWorkflowStage) => {
+                if (nextStage === 'as_reviewed' || nextStage === 'issued') {
+                  const fqsRole = getStaffFqs49Role(user?.name || '', [cleanStp]);
+                  if (!perms.canApproveFormalReport || fqsRole !== 'as') {
+                    pushToast(
+                      tx('需要此項目 FQS49 AS 覆核權限', 'Requires FQS49 AS approval'),
+                      `${user?.name || 'User'} · ${cleanStp}`
+                    );
+                    return;
+                  }
+                }
+                const ts = nowTimestamp();
+                const patch: Partial<FieldCalcRecord> = {
+                  reportStage: nextStage,
+                  updatedAt: ts,
+                };
+                if (nextStage === 'as_reviewed') {
+                  patch.asReviewedBy = user?.name || 'AS';
+                  patch.asReviewedAt = ts;
+                } else if (nextStage === 'issued') {
+                  patch.issuedAt = ts;
+                  if (!liveRecord.asReviewedBy) {
+                    patch.asReviewedBy = user?.name || 'AS';
+                    patch.asReviewedAt = ts;
+                  }
+                } else if (nextStage === 'delivered') {
+                  patch.deliveredAt = ts;
+                }
+                updateCalcRecord(liveRecord.id, patch);
+                pushToast(tx('已更新報告簽批進度', 'Updated report stage'), `${refNo} · ${nextStage}`);
+              };
+
+              return (
+                <div className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2 shadow-2xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="font-extrabold text-slate-900">
+                      {tx('正式報告五段簽批進度', 'Formal Report 5-Stage Progress')}
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-500">
+                      {liveRecord.asReviewedBy ? `AS: ${liveRecord.asReviewedBy}` : tx('待 AS 覆核', 'Pending AS')}
+                      {liveRecord.issuedAt ? ` · ${tx('簽發', 'Issued')} ${liveRecord.issuedAt}` : ''}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                    {STAGES.map((st, idx) => {
+                      const done = idx <= currentIdx;
+                      const active = idx === currentIdx;
+                      return (
+                        <button
+                          key={st.key}
+                          type="button"
+                          onClick={() => handleSetStage(st.key)}
+                          className={`rounded-xl border px-2.5 py-2 text-[11px] font-extrabold transition cursor-pointer ${
+                            active
+                              ? 'border-brand bg-brand text-white shadow-2xs'
+                              : done
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                          }`}
+                        >
+                          {idx + 1}. {tx(st.zh, st.en)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Block 1: Test Calculation Result & Summary */}
             <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">

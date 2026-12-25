@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { usePrefs } from '../../prefs';
+import { ProjectTestContext } from '../../types';
 import { SonicProfileRow, SonicStructuredPayload } from '../../utils/completedWorksheetGenerator';
 import { ToolGuideCard } from './ToolGuideCard';
 import { Plus, RotateCcw, Trash2, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -33,7 +34,10 @@ export function buildTubePairRows(tubeCount: number, cageDiaMm = 1800): SonicRow
   return rows;
 }
 
-export const SonicCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onViewAllSpecs }) => {
+export const SonicCalcTool: React.FC<{
+  initialProjectContext?: ProjectTestContext | null;
+  onViewAllSpecs?: () => void;
+}> = ({ initialProjectContext, onViewAllSpecs }) => {
   const { tx } = usePrefs();
   const [tubeCount, setTubeCount] = useState<number>(4);
   const [cageDiaMm, setCageDiaMm] = useState<string>('1800');
@@ -499,6 +503,7 @@ export const SonicCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onVie
       <div className="xl:col-span-5 xl:sticky xl:top-20">
         <ToolGuideCard
           stpCode="SO"
+          initialProjectContext={initialProjectContext}
           standardRef="ASTM D6760-16 · STP03-FDT-D6760 rev 3 · FST03"
           formulaText="V = (D_mm × 1000) / FAT_μs ｜ FAT Delay % = (FAT − FAT₀)/FAT₀ × 100% ｜ B = L_short − 0.3 m ｜ |A − B| ≤ max(0.25 m, 1% B) ｜ t_min = ⌈L / 0.5⌉ s"
           copyText={copySummary}

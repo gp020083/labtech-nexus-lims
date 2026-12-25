@@ -1,22 +1,58 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { usePermissions } from '../permissions';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
-import { JobItem } from '../types';
+import { JobItem, ProjectTestContext } from '../types';
+import { resolveJobSelectedTests } from '../data/officialDocRegistry';
 import { Badge } from '../components/Badge';
 import { SiteMapBox, buildPinnedGoogleMapsUrl } from '../components/SiteMapBox';
 import { JobDetailDrawer, JobEditModal } from '../components/JobModals';
+import { ProjectWorkspacePanel } from '../components/project/ProjectWorkspacePanel';
 import { MapPin, Plus, Search, Copy, Edit3, Wrench, ExternalLink, LayoutGrid, List, Calculator } from 'lucide-react';
 
-export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNavigateEquipment }) => {
+export const JobsPage: React.FC<{
+  onNavigateEquipment?: () => void;
+  initialActiveJobNo?: string | null;
+  onActiveJobChange?: (jobNo: string | null) => void;
+  onStartProjectCalc?: (ctx: ProjectTestContext) => void;
+  onJumpProjectEquipment?: (ctx: ProjectTestContext) => void;
+  onJumpProjectSchedule?: (ctx: ProjectTestContext) => void;
+}> = ({
+  onNavigateEquipment,
+  initialActiveJobNo,
+  onActiveJobChange,
+  onStartProjectCalc,
+  onJumpProjectEquipment,
+  onJumpProjectSchedule,
+}) => {
   const { jobs, equipment, calcRecords, pushToast } = useApp();
   const { tx } = usePrefs();
   const canEditSites = usePermissions().canManageSites;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'active' | 'with_eq' | 'all'>('active');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
+  const [workspaceJobNo, setWorkspaceJobNo] = useState<string | null>(initialActiveJobNo || null);
   const [selectedJob, setSelectedJob] = useState<JobItem | null>(null);
   const [editingJob, setEditingJob] = useState<JobItem | 'new' | null>(null);
+
+  useEffect(() => {
+    if (initialActiveJobNo) setWorkspaceJobNo(initialActiveJobNo);
+  }, [initialActiveJobNo]);
+
+  const openWorkspace = (j: JobItem) => {
+    setWorkspaceJobNo(j.no);
+    onActiveJobChange?.(j.no);
+  };
+
+  const closeWorkspace = () => {
+    setWorkspaceJobNo(null);
+    onActiveJobChange?.(null);
+  };
+
+  const workspaceJob = useMemo(
+    () => (workspaceJobNo ? jobs.find((j) => j.no === workspaceJobNo) || null : null),
+    [workspaceJobNo, jobs]
+  );
 
   const eqCountByJob = useMemo(() => {
     const map: Record<string, number> = {};
@@ -53,6 +89,24 @@ export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNav
     navigator.clipboard?.writeText(txt);
     pushToast(tx('已 Copy Site ID & Map Link', 'Site ID & Map Link Copied'), `${j.companyProjNo} · ${j.shortName}`);
   };
+
+  if (workspaceJob) {
+    return (
+      <>
+        <ProjectWorkspacePanel
+          job={workspaceJob}
+          onBack={closeWorkspace}
+          onEditJob={(j) => setEditingJob(j)}
+          onOpenLegacyDrawer={(j) => setSelectedJob(j)}
+          onStartCalc={(ctx) => onStartProjectCalc?.(ctx)}
+          onJumpEquipment={(ctx) => onJumpProjectEquipment?.(ctx)}
+          onJumpSchedule={(ctx) => onJumpProjectSchedule?.(ctx)}
+        />
+        <JobDetailDrawer job={selectedJob} onClose={() => setSelectedJob(null)} onEdit={(j) => setEditingJob(j)} onGoEquipment={() => onNavigateEquipment?.()} />
+        {editingJob && <JobEditModal existing={editingJob === 'new' ? null : editingJob} onClose={() => setEditingJob(null)} />}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -143,7 +197,7 @@ export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNav
               return (
                 <div
                   key={j.no}
-                  onClick={() => setSelectedJob(j)}
+                  onClick={() => openWorkspace(j)}
                   className="p-3.5 space-y-2 cursor-pointer hover:bg-brand-wash/30 transition"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -190,7 +244,7 @@ export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNav
                   return (
                     <tr
                       key={j.no}
-                      onClick={() => setSelectedJob(j)}
+                      onClick={() => openWorkspace(j)}
                       className="group hover:bg-brand-wash/35 transition cursor-pointer"
                     >
                       <td className="px-5 py-4 font-mono font-extrabold text-slate-900 whitespace-nowrap">{j.no}</td>
@@ -199,7 +253,18 @@ export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNav
                         <div className="font-extrabold text-slate-900 group-hover:text-brand text-[13px]">{j.shortName}</div>
                         <div className="mt-0.5 text-[11px] text-slate-500 truncate">{j.mapAddress || j.site}</div>
                       </td>
-                      <td className="px-4 py-4 font-semibold text-slate-700 whitespace-nowrap">{j.scope || '—'}</td>
+                      <td className="px-4 py-4 font-semibold text-slate-700">
+                        <div className="flex flex-wrap gap-1">
+                          {resolveJobSelectedTests(j, calcRecords).map((code) => (
+                            <span key={code} className="rounded-md bg-brand-wash border border-brand/25 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-brand-deep">
+                              {code}
+                            </span>
+                          ))}
+                          {resolveJobSelectedTests(j, calcRecords).length === 0 && (
+                            <span className="text-slate-400">{j.scope || '—'}</span>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-4 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           {eqCount > 0 && <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 font-bold text-amber-800 whitespace-nowrap"><Wrench className="h-3 w-3" /> {eqCount}</span>}
@@ -243,7 +308,7 @@ export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNav
                   </button>
                 </div>
 
-                <div onClick={() => setSelectedJob(j)} className="cursor-pointer">
+                <div onClick={() => openWorkspace(j)} className="cursor-pointer">
                   <h2 className="text-base font-extrabold text-slate-900 hover:text-brand transition">{j.shortName}</h2>
                   <p className="text-[11px] text-slate-500 line-clamp-1">{j.mapAddress || j.site}</p>
                 </div>
@@ -251,9 +316,13 @@ export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNav
                 <SiteMapBox job={j} heightClass="h-40" />
 
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
-                  {j.scope && <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">Scope: {j.scope}</span>}
+                  {resolveJobSelectedTests(j, calcRecords).map((code) => (
+                    <span key={code} className="rounded-md bg-brand-wash border border-brand/25 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-brand-deep">
+                      {code}
+                    </span>
+                  ))}
                   {eqCount > 0 && (
-                    <button type="button" onClick={() => setSelectedJob(j)} className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 font-bold text-amber-800 cursor-pointer">
+                    <button type="button" onClick={() => openWorkspace(j)} className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 font-bold text-amber-800 cursor-pointer">
                       <Wrench className="h-3 w-3" /> {tx(`${eqCount} 件器材在場`, `${eqCount} On Site`)}
                     </button>
                   )}
@@ -265,7 +334,7 @@ export const JobsPage: React.FC<{ onNavigateEquipment?: () => void }> = ({ onNav
                 <a href={buildPinnedGoogleMapsUrl(j)} target="_blank" rel="noopener noreferrer" className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-brand/10 py-2 font-bold text-brand-deep hover:bg-brand hover:text-white transition">
                   Google Maps <ExternalLink className="h-3 w-3" />
                 </a>
-                <button type="button" onClick={() => setSelectedJob(j)} className="rounded-xl border border-slate-200 px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">{tx('詳情 Info', 'Details')}</button>
+                <button type="button" onClick={() => openWorkspace(j)} className="rounded-xl border border-slate-200 px-3 py-2 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">{tx('開啟工程', 'Open')}</button>
                 <button type="button" hidden={!canEditSites} onClick={() => setEditingJob(j)} className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900 cursor-pointer" title="Edit Site"><Edit3 className="h-3.5 w-3.5" /></button>
               </div>
             </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
 import { CalcToolId } from '../pages/ToolsPage';
+import { ProjectTestContext } from '../types';
 import {
   HK_GOV_SPECS,
   GOV_DEPTS,
@@ -56,12 +57,17 @@ const STP_TO_CALC_ID: Record<string, CalcToolId> = {
 export const MobileToolsView: React.FC<{
   forcedMode?: 'calc' | 'registry' | 'specs' | null;
   forcedTool?: CalcToolId | null;
+  forcedProjectContext?: ProjectTestContext | null;
+  onBackToProject?: (jobNo: string) => void;
   onConsumeJump?: () => void;
-}> = ({ forcedMode, forcedTool, onConsumeJump }) => {
+}> = ({ forcedMode, forcedTool, forcedProjectContext, onBackToProject, onConsumeJump }) => {
   const { setStpPreviewCode, calcRecords, pushToast } = useApp();
   const { lang, tx } = usePrefs();
   const [mode, setMode] = useState<'calc' | 'registry' | 'specs'>('calc');
   const [activeTool, setActiveTool] = useState<CalcToolId>('koden');
+  const [activeProjectContext, setActiveProjectContext] = useState<ProjectTestContext | null>(
+    forcedProjectContext || null
+  );
   const [deptFilter, setDeptFilter] = useState<'ALL' | GovDeptId>('ALL');
   const [specQuery, setSpecQuery] = useState('');
 
@@ -109,8 +115,9 @@ export const MobileToolsView: React.FC<{
   useEffect(() => {
     if (forcedMode) setMode(forcedMode);
     if (forcedTool) setActiveTool(forcedTool);
-    if (forcedMode || forcedTool) onConsumeJump?.();
-  }, [forcedMode, forcedTool, onConsumeJump]);
+    if (forcedProjectContext) setActiveProjectContext(forcedProjectContext);
+    if (forcedMode || forcedTool || forcedProjectContext) onConsumeJump?.();
+  }, [forcedMode, forcedTool, forcedProjectContext, onConsumeJump]);
 
   const tools: { id: CalcToolId; Icon: React.ElementType; title: string; sub: string; code: string }[] = [
     { id: 'koden', Icon: Radio, title: 'Koden', sub: 'TM3 · 1:N', code: 'KD' },
@@ -169,6 +176,40 @@ export const MobileToolsView: React.FC<{
           </button>
         </div>
       </div>
+
+      {activeProjectContext && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand/30 bg-brand-wash/75 px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span className="rounded-md bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
+              {activeProjectContext.jobNo}
+            </span>
+            <span className="rounded-md bg-brand px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
+              {activeProjectContext.testCode}
+            </span>
+            <span className="truncate font-bold text-slate-900">
+              {activeProjectContext.shortName || activeProjectContext.projectTitle}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onBackToProject && (
+              <button
+                type="button"
+                onClick={() => onBackToProject(activeProjectContext.jobNo)}
+                className="rounded-lg bg-white border border-brand/30 px-2 py-1 text-[10px] font-extrabold text-brand-deep cursor-pointer"
+              >
+                {tx('返回工程', 'Back')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveProjectContext(null)}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-500 cursor-pointer"
+            >
+              {tx('清除', 'Clear')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {mode === 'registry' ? (
         <JobRefSummaryView />

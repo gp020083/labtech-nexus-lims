@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { usePermissions } from '../../permissions';
 import { useApp } from '../../store';
 import { usePrefs } from '../../prefs';
-import { FieldCalcPhoto, FieldCalcRecord, SharedDocAttachment } from '../../types';
+import { FieldCalcPhoto, FieldCalcRecord, ProjectTestContext, SharedDocAttachment } from '../../types';
 import { HK_GOV_SPECS, GOV_DEPTS } from '../../data/hkGovSpecs';
 import { detectCalcPassStatus } from '../../utils/limsRules';
 import {
@@ -54,6 +54,7 @@ export const ToolGuideCard: React.FC<{
   structuredData?: StructuredCalcPayload;
   hideMetadataInputs?: boolean;
   externalJobNo?: string;
+  initialProjectContext?: ProjectTestContext | null;
   onViewAllSpecs?: () => void;
 }> = ({
   stpCode,
@@ -65,6 +66,7 @@ export const ToolGuideCard: React.FC<{
   structuredData,
   hideMetadataInputs,
   externalJobNo,
+  initialProjectContext,
   onViewAllSpecs,
 }) => {
   const { jobs, tests, calcRecords, saveCalcRecord, deleteCalcRecord, setStpPreviewCode, pushToast, user } = useApp();
@@ -92,6 +94,16 @@ export const ToolGuideCard: React.FC<{
   const [batchNo, setBatchNo] = useState<string>('');
   const [sampleId, setSampleId] = useState<string>('');
   const [locationNote, setLocationNote] = useState<string>('');
+
+  useEffect(() => {
+    if (!initialProjectContext?.jobNo) return;
+    if (!externalJobNo) {
+      setSelectedJobNo(initialProjectContext.jobNo);
+      setJobRefNo(generateSequentialJobRefNo(initialProjectContext.jobNo, stpCode, calcRecords));
+    }
+    if (initialProjectContext.clientName) setClientName(initialProjectContext.clientName);
+    if (initialProjectContext.worksOrderRef) setWorksOrderNo(initialProjectContext.worksOrderRef);
+  }, [initialProjectContext?.jobNo, initialProjectContext?.clientName, initialProjectContext?.worksOrderRef, externalJobNo, stpCode]);
   const [justSavedId, setJustSavedId] = useState<string | null>(null);
   const [signOffExpanded, setSignOffExpanded] = useState<boolean>(false);
   const [showGuide, setShowGuide] = useState<boolean>(false);

@@ -979,11 +979,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ].sort((a, b) => a.date.localeCompare(b.date));
           const isLegacyOfficeFileUrl = (url?: string) =>
             !!url && /\.(doc|docx|xls|xlsx)$/i.test(url.trim());
-          const isStandaloneMuFile = (f: { id?: string; fileName?: string; docType?: string; dataUrl?: string }) => {
-            if (f.id && f.id.endsWith('-mu')) return true;
-            const hay = `${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`;
-            return /\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(hay);
-          };
 
           const existingEquipment: EquipmentItem[] = Array.isArray(parsed.equipment) ? parsed.equipment : [];
           const mergedEquipment = reconcileEquipmentWithSeed(existingEquipment, mergedLoans);
@@ -997,7 +992,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               if (!seedT) return t;
               const seedDocMap = new Map((seedT.stpFiles || []).map((f) => [f.id, f]));
               const cleanedExisting = (t.stpFiles || []).filter((f) => {
-                if (isStandaloneMuFile(f)) return false;
                 if (!f.id.startsWith('doc-')) return true;
                 if (!seedDocMap.has(f.id)) return false;
                 const resolved = seedDocMap.get(f.id) || f;
@@ -1027,7 +1021,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 worksheetUrl: seedT.worksheetUrl || t.worksheetUrl,
                 orderFormUrl: seedT.orderFormUrl || t.orderFormUrl,
                 dailyRecordUrl: seedT.dailyRecordUrl || t.dailyRecordUrl,
-                muTemplateUrl: undefined,
+                muTemplateUrl: seedT.muTemplateUrl || t.muTemplateUrl,
                 keyParams: seedT.keyParams,
                 versions: seedT.versions,
                 equipmentTypes: seedT.equipmentTypes || t.equipmentTypes,
@@ -1073,13 +1067,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     equipment: reconcileEquipmentWithSeed(s.equipment || [], s.loans || []),
     tests: (s.tests || []).map((t) => ({
       ...t,
-      muTemplateUrl: undefined,
-      stpFiles: (t.stpFiles || [])
-        .filter((f) => !((f.id && f.id.endsWith('-mu')) || /\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)))
-        .map((f) => ({
-          ...f,
-          docType: f.docType === 'FQS08 委託單 PDF' || f.docType === 'FQS08 委託單' ? '測試委託單 PDF' : f.docType === 'FQS09 每日紀錄 PDF' || f.docType === 'FQS09 每日紀錄' ? '現場每日紀錄 PDF' : f.docType,
-        })),
+      stpFiles: (t.stpFiles || []).map((f) => ({
+        ...f,
+        docType: f.docType === 'FQS08 委託單 PDF' || f.docType === 'FQS08 委託單' ? '測試委託單 PDF' : f.docType === 'FQS09 每日紀錄 PDF' || f.docType === 'FQS09 每日紀錄' ? '現場每日紀錄 PDF' : f.docType,
+      })),
     })),
     events: (s.events || []).map((ev) => ({
       ...ev,

@@ -323,18 +323,18 @@ export function getOfficialTemplateMeta(stpCode: string, tests?: TestMethodItem[
     case 'PLT':
       return {
         stpCode: 'PLT',
-        worksheetFormCode: 'FST07-FDT-PLT-1-261028',
-        formalReportFormCode: 'FDT-PLT-RT-1-261028',
-        reportCode: 'FDT-PLT-RT-1-261028',
-        formalReportFileUrl: '/server-docs/reports/FDT-PLT-RT-1-261028_Report_template.pdf',
-        templateFileCode: 'FST07-FDT-PLT-1-261028_Worksheet_template.xlsx',
-        pdfTemplateName: 'FST07-FDT-PLT-1-261028_Worksheet_template.pdf',
+        worksheetFormCode: 'FST07-FDT-PLT-1-261125',
+        formalReportFormCode: 'FDT-PLT-RT-1-261125',
+        reportCode: 'FDT-PLT-RT-1-261125',
+        formalReportFileUrl: '/server-docs/reports/FDT-PLT-RT-1-261125_Report_template.pdf',
+        templateFileCode: 'FST07-FDT-PLT-1-261125_Worksheet_template.xlsx',
+        pdfTemplateName: 'FST07-FDT-PLT-1-261125_Worksheet_template.pdf',
         templateTitleEn:
           'WORKSHEET FOR DETERMINATION OF VERTICAL DEFORMATION AND STRENGTH CHARACTERISTICS OF SOIL BY PLATE LOADING TEST (INCREMENTAL LOADING METHOD)',
-        templateTitleZh: '平板載荷試驗現場工作紙 · FST07-FDT-PLT-1-261028',
+        templateTitleZh: '平板載荷試驗現場工作紙 · FST07-FDT-PLT-1-261125',
         formalReportTitleEn:
           'TEST REPORT — DETERMINATION OF VERTICAL DEFORMATION AND STRENGTH CHARACTERISTICS OF SOIL BY PLATE LOADING TEST (INCREMENTAL LOADING METHOD)',
-        formalReportTitleZh: '平板載荷試驗正式測試報告 · FDT-PLT-RT-1-261028',
+        formalReportTitleZh: '平板載荷試驗正式測試報告 · FDT-PLT-RT-1-261125',
         testStandard: matched?.std || 'BS 1377: Part 9: 1990 Cl. 4.1 / Geoguide 7 / CoP Foundations',
         stpDocRef: `${matched?.stpDocCode || 'STP07-PLT'} (${matched?.stpRev || 'Issue 0'})`,
         muRefCode: 'PLT_Setup_Checking_750kPa (v20261021)',
@@ -672,7 +672,7 @@ export function collectPreviousClientOptions(
 export function buildCompletedExcelWorkbookXml(params: CompletedExcelGeneratorParams): {
   fileName: string;
   xmlContent: string;
-  sheetNames: [string, string];
+  sheetNames: [string];
   cellMaps: Record<string, Record<string, string | number>>;
 } {
   const meta = getOfficialTemplateMeta(params.stpCode, params.tests);
@@ -818,30 +818,6 @@ export function buildCompletedExcelWorkbookXml(params: CompletedExcelGeneratorPa
     `<Row ss:Height="22">${buildCell('Tested By', 'sLabel')}${buildCell(params.operatorName, 'sValBold', { mergeAcross: 2 })}${buildCell('Checked By', 'sLabel')}${buildCell(params.approvedSignatory, 'sValBold', { mergeAcross: 1 })}</Row>`
   );
 
-  // Sheet 2: Formal Test Report (GTT-C939-RT / GTT-C940-RT / FDT-TM3-RT / RKT-D5731-RT / PLT-RT / INC-RT)
-  const repRows: string[] = [];
-  const repScopeTag = meta.accredited ? LABTECH_COMPANY_HEADER.hoklasRegNo : 'LABTECH CONTROLLED (NON-HOKLAS SCOPE)';
-  repRows.push(
-    `<Row ss:Height="28">${buildCell(`${LABTECH_COMPANY_HEADER.nameEn} (${LABTECH_COMPANY_HEADER.nameZh}) — ${repScopeTag}`, 'sBanner', { mergeAcross: 5 })}</Row>`
-  );
-  repRows.push(
-    `<Row ss:Height="18">${buildCell(`${LABTECH_COMPANY_HEADER.addressLine1} | ${LABTECH_COMPANY_HEADER.contactLine}`, 'sMetaRow', { mergeAcross: 5 })}</Row>`
-  );
-  repRows.push(
-    `<Row ss:Height="22">${buildCell(`${meta.formalReportTitleEn} [${meta.formalReportFormCode}]`, 'sSubBanner', { mergeAcross: 5 })}</Row>`
-  );
-  repRows.push(
-    `<Row ss:Height="18">${buildCell(`Report No.: ${params.reportRefNo}`, 'sLabel')}${buildCell(`Date of Issue: ${dateOnly}`, 'sValBold', { mergeAcross: 2 })}${buildCell('Page 1 of 1', 'sValPass', { mergeAcross: 1 })}</Row>`
-  );
-  params.measurementRows.forEach((r, idx) => {
-    repRows.push(
-      `<Row ss:Height="18">${buildCell(idx + 1, 'sValNum', { type: 'Number' })}${buildCell(r.parameter, 'sValBold', { mergeAcross: 2 })}${buildCell(r.value, 'sValMono', { mergeAcross: 2 })}</Row>`
-    );
-  });
-  repRows.push(
-    `<Row ss:Height="26">${buildCell('Tested By:', 'sLabel')}${buildCell(params.operatorName, 'sValBold', { mergeAcross: 1 })}${buildCell('Checked and Authorized to Release Results By:', 'sLabel')}${buildCell(params.approvedSignatory, 'sValBold', { mergeAcross: 1 })}</Row>`
-  );
-
   const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
@@ -869,29 +845,28 @@ export function buildCompletedExcelWorkbookXml(params: CompletedExcelGeneratorPa
    ${wsRows.join('\n   ')}
   </Table>
  </Worksheet>
- <Worksheet ss:Name="2_Formal_Report">
-  <Table ss:DefaultColumnWidth="120">
-   ${repRows.join('\n   ')}
-  </Table>
- </Worksheet>
 </Workbook>`;
 
   return {
     fileName,
     xmlContent,
-    sheetNames: ['1_Completed_Worksheet', '2_Formal_Report'],
+    sheetNames: ['1_Completed_Worksheet'],
     cellMaps,
   };
 }
 
 /**
- * Fetches the actual LabTech .xlsx template from /templates/..., injects the calculated values
- * into the exact cells while preserving the LabTech logo (xl/media/image1.jpeg), cell borders,
- * and merged cells, and triggers a browser download of the completed .xlsx file.
+ * Fetches the actual LabTech .xlsx template from embedded bytes or /templates/...,
+ * injects calculated values into exact input cells while preserving official formatting,
+ * and triggers a browser download. Never invents fake templates or falls back to custom XML.
  */
 export function triggerCompletedExcelDownload(params: CompletedExcelGeneratorParams): string {
-  const { fileName, xmlContent, cellMaps } = buildCompletedExcelWorkbookXml(params);
   const templateUrl = getTemplatePublicPath(params.stpCode);
+  if (!templateUrl) {
+    return '';
+  }
+
+  const { fileName, cellMaps } = buildCompletedExcelWorkbookXml(params);
   const embeddedBytes = getEmbeddedTemplateBytes(params.stpCode);
 
   if (typeof window !== 'undefined') {
@@ -921,18 +896,8 @@ export function triggerCompletedExcelDownload(params: CompletedExcelGeneratorPar
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 3000);
       })
-      .catch(() => {
-        // Fallback if template fetch fails
-        const fallbackName = fileName.replace(/\.xlsx$/i, '.xls');
-        const blob = new Blob([xmlContent], { type: 'application/vnd.ms-excel;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fallbackName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 3000);
+      .catch((err) => {
+        console.error('[triggerCompletedExcelDownload] Failed to fill official .xlsx template:', err);
       });
   }
 

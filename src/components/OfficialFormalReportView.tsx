@@ -62,6 +62,9 @@ export const OfficialFormalReportView: React.FC<OfficialFormalReportViewProps> =
 
   return (
     <div className="light-island mx-auto max-w-[210mm] bg-white p-5 sm:p-7 text-slate-950 font-sans text-[11px] leading-snug border-2 border-slate-900 shadow-sm print:border-none print:shadow-none print:p-0">
+      <div className="print:hidden mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-900">
+        數據校對草稿預覽 · 僅供簽批前核數，正式報告請下載公司原裝 Excel 主範本
+      </div>
       {/* Official LabTech Letterhead */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-slate-950 pb-3 mb-2">
         <div className="flex items-start gap-3">
@@ -86,19 +89,23 @@ export const OfficialFormalReportView: React.FC<OfficialFormalReportViewProps> =
             </div>
           </div>
         </div>
-        <div className="flex items-start gap-2">
-          <div className="border-2 border-slate-950 px-2.5 py-1 text-center bg-white min-w-[138px]">
-            <div className="text-[8px] font-extrabold uppercase tracking-wider text-slate-700">
-              {isHoklasAccredited ? 'HOKLAS Accredited' : 'LABTECH CONTROLLED'}
-            </div>
-            <div className="text-xs font-black tracking-tight text-slate-950 mt-0.5">
-              {isHoklasAccredited ? 'HOKLAS 298' : 'NON-HOKLAS SCOPE'}
-            </div>
-            <div className="text-[8px] font-mono font-bold text-slate-700 border-t border-slate-400 pt-0.5 mt-0.5">
-              Form: {reportFormCode}
+        {isHoklasAccredited ? (
+          <div className="flex items-start gap-2">
+            <div className="border-2 border-slate-950 px-2.5 py-1 text-center bg-white min-w-[138px]">
+              <div className="text-[8px] font-extrabold uppercase tracking-wider text-slate-700">
+                HOKLAS Accredited
+              </div>
+              <div className="text-xs font-black tracking-tight text-slate-950 mt-0.5">
+                HOKLAS 298
+              </div>
+              <div className="text-[8px] font-mono font-bold text-slate-700 border-t border-slate-400 pt-0.5 mt-0.5">
+                Form: {reportFormCode}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="min-w-[138px]" aria-hidden="true" />
+        )}
       </div>
 
       {/* Report Banner */}
@@ -646,7 +653,7 @@ export const OfficialFormalReportView: React.FC<OfficialFormalReportViewProps> =
           </div>
         ) : (
           <div>
-            3. <strong>Controlled In-House Procedure:</strong> Test conducted in accordance with LabTech In-House Procedure {templateMeta.stpDocRef}; outside current HOKLAS 298 accredited scope. This report shall not be reproduced except in full without written approval of LabTech Testing Limited.
+            3. <strong>Controlled In-House Procedure:</strong> Test conducted in accordance with LabTech Controlled In-House Procedure {templateMeta.stpDocRef}. This report shall not be reproduced except in full without written approval of LabTech Testing Limited.
           </div>
         )}
       </div>

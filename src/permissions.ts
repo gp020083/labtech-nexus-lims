@@ -25,6 +25,12 @@ export interface Permissions {
   canDeleteRecords: boolean;
   /** Reset demo data */
   canResetDemo: boolean;
+  /** View commercial contracts / quotations (reserved for 2027 Q2-Q3) */
+  canViewCommercial: boolean;
+  /** Manage project test quota targets (reserved for 2027 Q2-Q3) */
+  canManageQuotas: boolean;
+  /** Review / approve formal report release stage */
+  canApproveFormalReport: boolean;
 }
 
 export function getPermissions(role: UserRole | undefined): Permissions {
@@ -39,6 +45,9 @@ export function getPermissions(role: UserRole | undefined): Permissions {
     canManageSchedule: isSupervisor,
     canDeleteRecords: isQualityTeam,
     canResetDemo: r === 'admin',
+    canViewCommercial: isQualityTeam,
+    canManageQuotas: isSupervisor,
+    canApproveFormalReport: isSupervisor,
   };
 }
 

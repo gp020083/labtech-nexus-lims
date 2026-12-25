@@ -6,6 +6,7 @@ import { EquipmentItem } from '../types';
 import { getEquipmentCalStatus, getHkTodayIso } from '../utils';
 import { getLoanOverdueStatus } from '../utils/limsRules';
 import { generateEquipmentQrCode } from '../utils/equipmentQr';
+import { isAccreditedTestCode } from '../data/officialDocRegistry';
 import { resolveDocLink } from '../driveDocs';
 import { Badge } from './Badge';
 import { CalCertUploadBox } from './CalCertUploadBox';
@@ -126,14 +127,27 @@ export const EquipmentCertStatusPage: React.FC<{
     );
   };
 
+  const eqTags =
+    item?.testTags && item.testTags.length > 0
+      ? item.testTags
+      : (item?.tests || '')
+          .split('+')
+          .map((s) => s.trim())
+          .filter(Boolean);
+  const coversAccreditedTest = eqTags.some((t) => isAccreditedTestCode(t));
+
   const statusToneConfig =
     cal.kind === 'ok'
       ? {
           bg: 'bg-emerald-950 text-white border-emerald-700',
           pill: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
           icon: ShieldCheck,
-          titleZh: 'HOKLAS 校準證書有效 · CALIBRATION VALID',
-          titleEn: 'HOKLAS CALIBRATION CERTIFICATION VALID',
+          titleZh: coversAccreditedTest
+            ? 'HOKLAS 校準證書有效 · CALIBRATION VALID'
+            : '校準證書有效 · CALIBRATION VALID',
+          titleEn: coversAccreditedTest
+            ? 'HOKLAS CALIBRATION CERTIFICATION VALID'
+            : 'CALIBRATION CERTIFICATION VALID',
         }
       : cal.kind === 'warn'
       ? {
@@ -148,7 +162,9 @@ export const EquipmentCertStatusPage: React.FC<{
           pill: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
           icon: XCircle,
           titleZh: '校準證書已逾期 — 嚴禁未經特批用於現場試驗 · CALIBRATION EXPIRED',
-          titleEn: 'CALIBRATION EXPIRED — DO NOT USE WITHOUT HOKLAS OVERRIDE',
+          titleEn: coversAccreditedTest
+            ? 'CALIBRATION EXPIRED — DO NOT USE WITHOUT HOKLAS OVERRIDE'
+            : 'CALIBRATION EXPIRED — DO NOT USE WITHOUT OVERRIDE',
         };
 
   const StatusIcon = statusToneConfig.icon;
@@ -232,7 +248,7 @@ export const EquipmentCertStatusPage: React.FC<{
                     {lang === 'en' ? statusToneConfig.titleEn : statusToneConfig.titleZh}
                   </span>
                   <span className="rounded-lg bg-white/10 px-2.5 py-1 font-mono text-[11px] font-bold text-white/90">
-                    HOKLAS Reg. No. 298
+                    {coversAccreditedTest ? 'HOKLAS Reg. No. 298' : 'LabTech Controlled Equipment'}
                   </span>
                 </div>
 
@@ -576,7 +592,7 @@ export const EquipmentCertStatusPage: React.FC<{
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
                   <div>
                     <div className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-brand-deep">
-                      LABTECH · HOKLAS 298
+                      {coversAccreditedTest ? 'LABTECH · HOKLAS 298' : 'LABTECH TESTING LTD'}
                     </div>
                     <div className="text-sm font-black text-slate-900">
                       {tx('專屬校準認證 QR 標籤', 'Equipment Calibration QR')}

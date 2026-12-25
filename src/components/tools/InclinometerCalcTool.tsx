@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { usePrefs } from '../../prefs';
+import { ProjectTestContext } from '../../types';
 import { InclinometerStructuredPayload } from '../../utils/completedWorksheetGenerator';
 import { ToolGuideCard } from './ToolGuideCard';
 import { Plus, RotateCcw, AlertTriangle, CheckCircle2 } from 'lucide-react';
@@ -36,7 +37,10 @@ export const DEFAULT_BIAXIAL_ROWS: BiaxialRow[] = [
   { depthM: '10.0', a0: '1.40', a180: '-1.31', b0: '0.94', b180: '-0.85' },
 ];
 
-export const InclinometerCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onViewAllSpecs }) => {
+export const InclinometerCalcTool: React.FC<{
+  initialProjectContext?: ProjectTestContext | null;
+  onViewAllSpecs?: () => void;
+}> = ({ initialProjectContext, onViewAllSpecs }) => {
   const { tx } = usePrefs();
   const [surveyMode, setSurveyMode] = useState<VcSurveyMode>('peewee');
   const [limitDenom, setLimitDenom] = useState<number>(100);
@@ -433,6 +437,7 @@ export const InclinometerCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = (
       <div className="xl:col-span-5 xl:sticky xl:top-20">
         <ToolGuideCard
           stpCode="VC"
+          initialProjectContext={initialProjectContext}
           standardRef={
             isPeewee
               ? 'HOKLAS-5 Borehole Deviation · PeeWee / Devishot'

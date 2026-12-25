@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { usePrefs } from '../../prefs';
+import { ProjectTestContext } from '../../types';
 import { getHkTodayIso } from '../../utils';
 import {
   formatNearest02,
@@ -33,7 +34,10 @@ interface KodenSectionRow {
   dyMm: string;
 }
 
-export const KodenVerticalityTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onViewAllSpecs }) => {
+export const KodenVerticalityTool: React.FC<{
+  initialProjectContext?: ProjectTestContext | null;
+  onViewAllSpecs?: () => void;
+}> = ({ initialProjectContext, onViewAllSpecs }) => {
   const { tx } = usePrefs();
   const [pileDiaMm, setPileDiaMm] = useState('2500');
   const [tapeDepthM, setTapeDepthM] = useState('42.50');
@@ -410,6 +414,7 @@ export const KodenVerticalityTool: React.FC<{ onViewAllSpecs?: () => void }> = (
       <div className="xl:col-span-5 xl:sticky xl:top-20">
         <ToolGuideCard
           stpCode="KD"
+          initialProjectContext={initialProjectContext}
           standardRef="HKCI TM3 Issue 2 · STP02-FDT-TM3 rev 7 · FST02"
           formulaText="T = |D_tape − D_UES| ≤ min(0.3 m, 1% D_tape) ｜ L = r × ROUND(SH, 4) ｜ LR = √(Lx² + Ly²) ｜ VR = 1 : (ΔD / ROUND(LR, 4)) ｜ U95 = ± 1 mm"
           copyText={copySummary}
@@ -469,7 +474,10 @@ const FC_DEPT_PRESETS: FcDeptPreset[] = [
   { id: 'hkha', labelZh: 'HKHA 12–30 s', labelEn: 'HKHA 12–30 s', min: 12, max: 30 },
 ];
 
-export const FlowConeCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onViewAllSpecs }) => {
+export const FlowConeCalcTool: React.FC<{
+  initialProjectContext?: ProjectTestContext | null;
+  onViewAllSpecs?: () => void;
+}> = ({ initialProjectContext, onViewAllSpecs }) => {
   const { tx } = usePrefs();
   const [deptPresetId, setDeptPresetId] = useState<string>('piling');
   const [waterSec, setWaterSec] = useState('8.0');
@@ -679,6 +687,7 @@ export const FlowConeCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
       <div className="xl:col-span-5 xl:sticky xl:top-20">
         <ToolGuideCard
           stpCode="FC"
+          initialProjectContext={initialProjectContext}
           standardRef="ASTM C939/C939M-22 · STP05-GTT-C939 rev 2 · FST05"
           formulaText="Water Cal = 8.0 ± 0.2 s · 1725 mL ｜ Specimen Temp = 23.0 ± 2.0°C ｜ Mean = ROUND((T1 + T2)/2, 0.2 s) ≤ 35 s ｜ |T1 − T2| ≤ 1.8 s"
           copyText={copySummary}
@@ -710,7 +719,10 @@ export const FlowConeCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
 
 const SAMPLE_BATCH_IS50 = '3.42, 3.18, 4.15, 2.85, 3.60, 3.51, 1.92, 3.33, 4.68, 3.29';
 
-export const PointLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onViewAllSpecs }) => {
+export const PointLoadCalcTool: React.FC<{
+  initialProjectContext?: ProjectTestContext | null;
+  onViewAllSpecs?: () => void;
+}> = ({ initialProjectContext, onViewAllSpecs }) => {
   const { tx } = usePrefs();
   const [mode, setMode] = useState<'diametral' | 'axial'>('axial');
   const [dMm, setDMm] = useState('36.0');
@@ -1042,6 +1054,7 @@ export const PointLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ o
       <div className="xl:col-span-5 xl:sticky xl:top-20">
         <ToolGuideCard
           stpCode="PO"
+          initialProjectContext={initialProjectContext}
           standardRef="ASTM D5731-16 · STP06-RKT-D5731 rev 2 · Core Only"
           formulaText="Diametral De² = D×D' ｜ Axial De² = 4WD'/π ｜ Is = P_N / De² ｜ F = (De/50)^0.45 ｜ Is(50) = F × Is · 3 sig. figs"
           copyText={copySummary}

@@ -95,9 +95,13 @@ function syncToSheets(st) {
   (st.equipment || []).forEach(function(e) { eqMap[e.code] = e.name; });
 
   writeTab(ss, 'Jobs',
-    ['Site ID', 'Project No', 'Short Name', 'Scope', 'Client', 'Status', 'Address', 'Remark'],
+    ['Site ID', 'Project No', 'Short Name', 'Scope', 'Client', 'Status', 'Address', 'Remark', 'Selected Tests', 'Report Status Summary'],
     (st.jobs || []).map(function(j) {
-      return [j.no, j.companyProjNo || '', j.shortName || '', j.scope || '', j.client || '', j.status || '', j.mapAddress || j.site || '', j.remark || ''];
+      var selTests = Array.isArray(j.selectedTestItems) ? j.selectedTestItems.join(', ') : '';
+      var recList = (st.calcRecords || []).filter(function(r) { return r.jobNo === j.no; });
+      var issuedCnt = recList.filter(function(r) { return r.reportStage === 'issued' || r.reportStage === 'delivered'; }).length;
+      var repSummary = recList.length ? ('Records ' + recList.length + ' / Issued ' + issuedCnt) : '';
+      return [j.no, j.companyProjNo || '', j.shortName || '', j.scope || '', j.client || '', j.status || '', j.mapAddress || j.site || '', j.remark || '', selTests, repSummary];
     })
   );
 
@@ -116,9 +120,13 @@ function syncToSheets(st) {
   );
 
   writeTab(ss, 'Calendar_Events',
-    ['Event ID', 'Date', 'End Date', 'Time', 'Type', 'Test Code', 'Title', 'Site', 'Trainees', 'Instructor', 'Status', 'Notes'],
+    ['Event ID', 'Date', 'End Date', 'Time', 'Type', 'Test Code', 'Title', 'Site', 'Trainees', 'Instructor', 'Status', 'Notes', 'Helpers', 'Signatories'],
     (st.events || []).map(function(ev) {
-      return [ev.id, ev.date || '', ev.endDate || '', ev.timeSlot || '', ev.type || '', ev.testCode || '', ev.title || '', ev.site || '', (ev.trainees || []).join(', '), ev.instructor || '', ev.status || '', ev.notes || ''];
+      var testCodes = Array.isArray(ev.tests) && ev.tests.length ? ev.tests.join(', ') : (ev.testCode || '');
+      var ops = Array.isArray(ev.operators) && ev.operators.length ? ev.operators.join(', ') : (ev.trainees || []).join(', ');
+      var helps = Array.isArray(ev.helpers) ? ev.helpers.join(', ') : '';
+      var sigs = Array.isArray(ev.signatories) && ev.signatories.length ? ev.signatories.join(', ') : (ev.instructor || '');
+      return [ev.id, ev.date || '', ev.endDate || '', ev.timeSlot || '', ev.type || '', testCodes, ev.title || '', ev.site || '', ops, sigs, ev.status || '', ev.notes || '', helps, sigs];
     })
   );
 }

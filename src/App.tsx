@@ -24,6 +24,8 @@ import { EquipmentPage } from './pages/EquipmentPage';
 import { StpPage } from './pages/StpPage';
 import { ToolsPage, CalcToolId } from './pages/ToolsPage';
 import { CalendarPage } from './pages/CalendarPage';
+import { ProjectTestContext, TestCode } from './types';
+import { TEST_CODE_META } from './data/officialDocRegistry';
 
 const FieldShellContent: React.FC = () => {
   const { user, previewDoc, closePreviewDoc } = useApp();
@@ -32,7 +34,7 @@ const FieldShellContent: React.FC = () => {
     if (typeof window !== 'undefined' && parseEquipmentCodeFromUrl(window.location.href)) {
       return 'equipment';
     }
-    return 'stp';
+    return 'jobs';
   });
   const [routedEquipmentCode, setRoutedEquipmentCode] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -44,7 +46,38 @@ const FieldShellContent: React.FC = () => {
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const [equipmentSubTab, setEquipmentSubTab] = useState<EquipmentSubSectionId>('loans');
   const [docVaultSubTab, setDocVaultSubTab] = useState<DocVaultSubSectionId>('stp');
-  const [toolJump, setToolJump] = useState<{ mode?: 'calc' | 'specs'; tool?: CalcToolId } | null>(null);
+  const [activeProjectJobNo, setActiveProjectJobNo] = useState<string | null>(null);
+  const [toolJump, setToolJump] = useState<{ mode?: 'calc' | 'specs'; tool?: CalcToolId; projectContext?: ProjectTestContext } | null>(null);
+  const [equipmentJump, setEquipmentJump] = useState<{ jobNo?: string; testCode?: TestCode } | null>(null);
+  const [calendarJump, setCalendarJump] = useState<{ jobNo?: string; testCode?: TestCode; site?: string } | null>(null);
+
+  const handleStartProjectCalc = (ctx: ProjectTestContext) => {
+    setActiveProjectJobNo(ctx.jobNo);
+    setToolJump({
+      mode: 'calc',
+      tool: TEST_CODE_META[ctx.testCode].calcToolId,
+      projectContext: ctx,
+    });
+    setActiveTab('tools');
+  };
+
+  const handleJumpProjectEquipment = (ctx: ProjectTestContext) => {
+    setActiveProjectJobNo(ctx.jobNo);
+    setEquipmentJump({ jobNo: ctx.jobNo, testCode: ctx.testCode });
+    setEquipmentSubTab('loans');
+    setActiveTab('equipment');
+  };
+
+  const handleJumpProjectSchedule = (ctx: ProjectTestContext) => {
+    setActiveProjectJobNo(ctx.jobNo);
+    setCalendarJump({ jobNo: ctx.jobNo, testCode: ctx.testCode, site: ctx.testLocation || ctx.shortName });
+    setActiveTab('calendar');
+  };
+
+  const handleBackToProject = (jobNo: string) => {
+    setActiveProjectJobNo(jobNo);
+    setActiveTab('jobs');
+  };
 
   useEffect(() => {
     const syncFromLocation = () => {
@@ -96,6 +129,16 @@ const FieldShellContent: React.FC = () => {
           toolJump={toolJump}
           onConsumeJump={() => setToolJump(null)}
           onStartCalc={(tool) => { setToolJump({ mode: 'calc', tool }); setActiveTab('tools'); }}
+          activeProjectJobNo={activeProjectJobNo}
+          onSelectActiveProject={setActiveProjectJobNo}
+          onStartProjectCalc={handleStartProjectCalc}
+          onJumpProjectEquipment={handleJumpProjectEquipment}
+          onJumpProjectSchedule={handleJumpProjectSchedule}
+          onBackToProject={handleBackToProject}
+          equipmentJump={equipmentJump}
+          onConsumeEquipmentJump={() => setEquipmentJump(null)}
+          calendarJump={calendarJump}
+          onConsumeCalendarJump={() => setCalendarJump(null)}
         />
       ) : (
         <div className="min-h-screen flex flex-col">
@@ -112,12 +155,25 @@ const FieldShellContent: React.FC = () => {
           />
           <div className="lg:pl-56 flex-1 flex flex-col">
             <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-5 pb-10 sm:px-6 lg:px-8">
-              {activeTab === 'jobs' && <JobsPage onNavigateEquipment={() => { setEquipmentSubTab('loans'); setActiveTab('equipment'); }} />}
+              {activeTab === 'jobs' && (
+                <JobsPage
+                  onNavigateEquipment={() => { setEquipmentSubTab('loans'); setActiveTab('equipment'); }}
+                  initialActiveJobNo={activeProjectJobNo}
+                  onActiveJobChange={setActiveProjectJobNo}
+                  onStartProjectCalc={handleStartProjectCalc}
+                  onJumpProjectEquipment={handleJumpProjectEquipment}
+                  onJumpProjectSchedule={handleJumpProjectSchedule}
+                />
+              )}
               {activeTab === 'equipment' && (
                 <EquipmentPage
                   subSection={equipmentSubTab}
                   onChangeSubSection={setEquipmentSubTab}
                   onOpenDriveBatch={() => setDriveModalOpen(true)}
+                  forcedFilterTest={equipmentJump?.testCode || null}
+                  forcedCheckoutJobNo={equipmentJump?.jobNo || null}
+                  onConsumeProjectJump={() => setEquipmentJump(null)}
+                  onBackToProject={handleBackToProject}
                 />
               )}
               {activeTab === 'stp' && (
@@ -132,10 +188,18 @@ const FieldShellContent: React.FC = () => {
                 <ToolsPage
                   forcedMode={toolJump?.mode || null}
                   forcedTool={toolJump?.tool || null}
+                  forcedProjectContext={toolJump?.projectContext || null}
+                  onBackToProject={handleBackToProject}
                   onConsumeJump={() => setToolJump(null)}
                 />
               )}
-              {activeTab === 'calendar' && <CalendarPage />}
+              {activeTab === 'calendar' && (
+                <CalendarPage
+                  forcedPrefill={calendarJump}
+                  onConsumePrefill={() => setCalendarJump(null)}
+                  onBackToProject={handleBackToProject}
+                />
+              )}
             </main>
           </div>
         </div>

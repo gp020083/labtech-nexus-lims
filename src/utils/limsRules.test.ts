@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getHkTodayIso, getEquipmentCalStatus } from '../utils';
+import { getHkTodayIso, getEquipmentCalStatus, nowTimestamp } from '../utils';
+import {
+  ALL_TEST_CODES,
+  OFFICIAL_TEST_DOC_BUNDLES,
+  resolveJobSelectedTests,
+  isAccreditedTestCode,
+} from '../data/officialDocRegistry';
 import {
   getLoanOverdueStatus,
   evaluateCheckoutCompliance,
@@ -67,8 +73,14 @@ import {
 import { HK_GOV_SPECS, GOV_DEPTS, BD_ROCK_TABLE_2_1 } from '../data/hkGovSpecs';
 import {
   buildOfficialTemplateSheetCellMaps,
+  fillXlsxTemplateBuffer,
+  getTemplatePublicPath,
   injectCellsIntoSheetXml,
 } from './xlsxTemplateFiller';
+import { getEmbeddedTemplateBytes, getEmbeddedFormalReportBytes } from './embeddedTemplates';
+import { buildPltFormalReportCellMaps } from './formalReportFiller';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const sampleEq = (overrides: Partial<EquipmentItem> = {}): EquipmentItem => ({
   code: 'LT-FC-01',
@@ -770,8 +782,8 @@ test('buildHoklasFieldWorksheetData, QR code matrix/lookup, 30/60/90d calibratio
   assert.equal(blMeta.templateFileCode, 'FST04-GTT-C940-3-261001_Worksheet_template.xlsx');
 
   const pltMeta = getOfficialTemplateMeta('PLT');
-  assert.equal(pltMeta.templateFileCode, 'FST07-FDT-PLT-1-261028_Worksheet_template.xlsx');
-  assert.equal(pltMeta.formalReportFileUrl, '/server-docs/reports/FDT-PLT-RT-1-261028_Report_template.pdf');
+  assert.equal(pltMeta.templateFileCode, 'FST07-FDT-PLT-1-261125_Worksheet_template.xlsx');
+  assert.equal(pltMeta.formalReportFileUrl, '/server-docs/reports/FDT-PLT-RT-1-261125_Report_template.pdf');
 
   for (const code of ['KD', 'SO', 'FC', 'BL', 'PO', 'PLT', 'VC']) {
     const m = getOfficialTemplateMeta(code);
@@ -829,9 +841,9 @@ test('buildHoklasFieldWorksheetData, QR code matrix/lookup, 30/60/90d calibratio
 
   assert.ok(blExcel.fileName.startsWith('FST04-GTT-C940-3-261001'));
   assert.ok(blExcel.fileName.endsWith('_Completed.xlsx'));
-  assert.deepEqual(blExcel.sheetNames, ['1_Completed_Worksheet', '2_Formal_Report']);
+  assert.deepEqual(blExcel.sheetNames, ['1_Completed_Worksheet']);
   assert.ok(blExcel.xmlContent.includes('Worksheet ss:Name="1_Completed_Worksheet"'));
-  assert.ok(blExcel.xmlContent.includes('Worksheet ss:Name="2_Formal_Report"'));
+  assert.equal(blExcel.xmlContent.includes('2_Formal_Report'), false, 'Custom XML 2_Formal_Report fallback must be removed');
   assert.ok(blExcel.xmlContent.includes('=MAX(0,RC[-2]-RC[-1])'));
   assert.ok(blExcel.xmlContent.includes('180 min (3hr)'));
 
@@ -1360,10 +1372,13 @@ test('Post-Audit: strict stpCode equipment filtering, blank placeholder hygiene,
   assert.ok(poExcel.xmlContent.includes('Axial Core'));
 });
 
-test('buildRealEquipment aligns all 51 active instruments with 2026-10-12 Inventory Excel & verified Cal Certs', () => {
+test('buildRealEquipment aligns all 52 active instruments with 2026-12-14 Inventory Excel & verified Cal Certs', () => {
   const eqs = buildRealEquipment([]);
-  assert.equal(eqs.length, 51);
+  assert.equal(eqs.length, 52);
   const byCode = new Map(eqs.map((e) => [e.code, e]));
+  assert.equal(byCode.get('LT-KM-05')!.serial, '60400433');
+  assert.equal(byCode.get('LT-KM-05')!.due, '2027-11-04');
+  assert.equal(byCode.get('LT-DG-01')!.tests, 'PO + PLT');
 
   // 1. LT-PL-01 ~ LT-PL-04 individual ETS CSA60832~60835 dimensional certs (Due 2027-02-01)
   for (const idx of ['01', '02', '03', '04']) {
@@ -1434,7 +1449,9 @@ test('buildRealEquipment aligns all 51 active instruments with 2026-10-12 Invent
   assert.equal(byCode.get('LT-DE-01')!.model, 'H20DB-37-SS-12ABC-28V/V-SM16');
   assert.equal(byCode.get('LT-TD-01')!.tests, 'FC');
   assert.deepEqual(byCode.get('LT-TD-01')!.testTags, ['FC']);
-  assert.equal(byCode.get('LT-LC-01')!.tests, 'PO');
+  assert.equal(byCode.get('LT-LC-01')!.tests, 'PO + PLT');
+  assert.deepEqual(byCode.get('LT-LC-01')!.testTags, ['PO', 'PLT']);
+  assert.deepEqual(byCode.get('LT-DG-01')!.testTags, ['PO', 'PLT']);
   assert.equal(byCode.get('LT-DC-01')!.tests, 'KD');
   assert.equal(byCode.get('LT-CP-01')!.tests, 'KD + SO');
   assert.equal(byCode.get('LT-CP-01')!.last, 'N/A');
@@ -1465,6 +1482,302 @@ test('buildRealEquipment aligns all 51 active instruments with 2026-10-12 Invent
   assert.equal(merged.equipment.find((e) => e.code === 'LT-TD-01')?.tests, 'FC');
   assert.deepEqual(merged.equipment.find((e) => e.code === 'LT-TD-01')?.testTags, ['FC']);
   assert.equal(merged.equipment.find((e) => e.code === 'LT-PL-01')?.due, '2027-02-01');
+});
+
+test('Phase 1/2: OFFICIAL_TEST_DOC_BUNDLES covers all 7 tests with PLT/VC non-accredited & VC no fake template', () => {
+  for (const code of ALL_TEST_CODES) {
+    const bundle = OFFICIAL_TEST_DOC_BUNDLES[code];
+    assert.ok(bundle, `Missing bundle for ${code}`);
+    assert.ok(bundle.docs.length >= 5, `${code} bundle must mount at least 5 official docs`);
+  }
+  assert.equal(isAccreditedTestCode('KD'), true);
+  assert.equal(isAccreditedTestCode('BL'), true);
+  assert.equal(isAccreditedTestCode('PLT'), false);
+  assert.equal(isAccreditedTestCode('VC'), false);
+  assert.equal(OFFICIAL_TEST_DOC_BUNDLES.PLT.isAccreditedTest, false);
+  assert.equal(OFFICIAL_TEST_DOC_BUNDLES.VC.isAccreditedTest, false);
+  const vcWs = OFFICIAL_TEST_DOC_BUNDLES.VC.docs.find((d) => d.category === 'worksheet');
+  assert.equal(vcWs?.editableTemplateUrl, undefined, 'VC worksheet must never fallback to PLT editable xlsx');
+  const pltWs = OFFICIAL_TEST_DOC_BUNDLES.PLT.docs.find((d) => d.category === 'worksheet');
+  assert.ok(pltWs?.editableTemplateUrl?.includes('261125'), 'PLT worksheet must point to 261125 official template');
+});
+
+test('Phase 1/2: resolveJobSelectedTests handles explicit selection, empty array, scope inference & calcRecords', () => {
+  assert.deepEqual(
+    resolveJobSelectedTests({ no: 'LT9001', scope: 'KD + SO', selectedTestItems: ['PLT', 'BL'] }),
+    ['BL', 'PLT']
+  );
+  assert.deepEqual(
+    resolveJobSelectedTests({ no: 'LT9002', scope: 'KD + SO', selectedTestItems: [] }),
+    []
+  );
+  assert.deepEqual(
+    resolveJobSelectedTests(
+      { no: 'LT9003', scope: 'Koden & Plate Load' },
+      [{ jobNo: 'LT9003', stpCode: 'FC' }]
+    ),
+    ['KD', 'FC', 'PLT']
+  );
+});
+
+test('Phase 1/2: nowTimestamp uses Asia/Hong_Kong timezone across midnight boundary', () => {
+  const utcMidnight = new Date('2026-12-24T16:05:00Z');
+  assert.equal(nowTimestamp(utcMidnight), '2026-12-25 00:05');
+  const utcMorning = new Date('2026-12-25T02:30:00Z');
+  assert.equal(nowTimestamp(utcMorning), '2026-12-25 10:30');
+});
+
+test('Phase 1/2: mergeUnsyncedLocalIntoRemote merges jobs.testPlans per testCode & preserves MU files', () => {
+  const remote: AppPersistedState = {
+    jobs: [
+      {
+        no: 'LT0002',
+        companyProjNo: 'P26002',
+        shortName: 'Test Site',
+        date: '2026-10-01',
+        project: 'Test Project',
+        scope: 'KD',
+        client: 'Client A',
+        site: 'HK',
+        status: 'active',
+        selectedTestItems: ['KD'],
+        testPlans: [{ testCode: 'KD', enabled: true, specProfile: 'BD 1:75', updatedAt: '2026-12-25 10:00' }],
+        updatedAt: '2026-12-25 10:00',
+      },
+    ],
+    loans: [],
+    equipment: [],
+    tests: [
+      {
+        code: 'KD',
+        name: 'Koden',
+        short: 'KD',
+        std: 'TM3',
+        stp: 'STP02',
+        stpDocCode: 'STP02',
+        stpRev: 'rev 7',
+        stpEffectiveDate: '2026-02-02',
+        worksheetCode: 'FST02',
+        muTemplateUrl: '/server-docs/forms/FC03-TM3-MU_Koden_Uncertainty_template.xlsx',
+        acc: true,
+        cost: null,
+        keyParams: [],
+        equipmentTypes: [],
+        versions: [],
+        stpFiles: [
+          {
+            id: 'doc-kd-mu',
+            fileName: 'FC03-TM3-MU_Koden_Uncertainty_template.xlsx',
+            fileSize: '42 KB',
+            docType: 'MU 不確定度',
+            uploadedBy: 'QM',
+            uploadedAt: '2026-04-21',
+            serverPath: 'MU',
+            dataUrl: '/server-docs/forms/FC03-TM3-MU_Koden_Uncertainty_template.xlsx',
+          },
+        ],
+      },
+    ],
+    events: [],
+    pinnedStps: ['KD'],
+  };
+
+  const local: AppPersistedState = {
+    ...remote,
+    jobs: [
+      {
+        ...remote.jobs[0],
+        selectedTestItems: ['PLT'],
+        testPlans: [{ testCode: 'PLT', enabled: true, specProfile: 'Working 250 kPa', updatedAt: '2026-12-25 11:00' }],
+        updatedAt: '2026-12-25 09:00',
+      },
+    ],
+  };
+
+  const { merged, hasLocalAdditions } = mergeUnsyncedLocalIntoRemote(local, remote);
+  assert.equal(hasLocalAdditions, true);
+  assert.deepEqual(merged.jobs[0].selectedTestItems?.sort(), ['KD', 'PLT']);
+  assert.equal(merged.tests[0].muTemplateUrl, '/server-docs/forms/FC03-TM3-MU_Koden_Uncertainty_template.xlsx');
+  assert.equal(merged.tests[0].stpFiles?.some((f) => f.id === 'doc-kd-mu'), true);
+});
+
+test('Phase 1/2: BL 1:1 FST04 official Excel cell coordinate regression check', () => {
+  const sheets = buildOfficialTemplateSheetCellMaps({
+    stpCode: 'BL',
+    reportRefNo: 'BL-260099',
+    jobRefNo: 'BL-260099',
+    jobNo: 'LT0002',
+    companyProjNo: 'P26002',
+    projectTitle: 'Regression Project',
+    clientName: 'Regression Client',
+    siteLocation: 'Hong Kong',
+    locationNote: 'Pile P1',
+    ambientTemp: '23.0 C',
+    weatherNote: 'Fine',
+    testedAt: '2026-12-25 10:00',
+    operatorName: 'Ben',
+    approvedSignatory: 'James',
+    pass: true,
+    equipmentRows: [],
+    measurementRows: [],
+    structured: {
+      kind: 'BL',
+      mode: 'mm',
+      unit: 'mm',
+      v1: 100,
+      specimenH1: [100, 100, 100],
+      initialVolMl: 100,
+      specLimitPct: 2.0,
+      finalBleedPct: 2.0,
+      freeExpansionPct: 2.0,
+      intervals: [],
+      isPass: true,
+      wcRatio: '0.42',
+      testDateIso: '2026-12-25',
+      ambientTempText: '23.0',
+      waterTempText: '22.5',
+      remarkText: 'Initial Height H1: S1=100mm',
+      testedBy: 'Ben',
+      checkedBy: 'James',
+      sheetRows: [
+        {
+          timeText: '10:15',
+          elapsedLabel: '15min',
+          s1: { bleedWater: 102, grout: 100, bleedPct: 2.0, expPct: 2.0 },
+        },
+      ],
+    },
+  });
+  const m = sheets['xl/worksheets/sheet1.xml'];
+  assert.ok(m, 'BL sheet1 map must exist');
+  assert.equal(m['AH4'], 'BL-260099');
+  assert.equal(m['I8'], 'Regression Client');
+  assert.equal(m['I21'], '0.42');
+  assert.equal(typeof m['I21'], 'string', 'I21 W/C ratio must stay string to preserve decimal formatting');
+  assert.equal(m['A35'], '10:15');
+  assert.equal(m['F35'], 102);
+  assert.equal(m['K35'], 2);
+  assert.equal(m['N35'], 2);
+  assert.equal(m['D50'], 'Initial Height H1: S1=100mm, S2=100mm, S3=100mm.');
+  assert.equal(m['I52'], 'Ben');
+});
+
+test('Phase 3/4: VC no PLT fallback, SO real values, PLT 261125 pure input cells & valid ZIP fill', async () => {
+  assert.equal(getTemplatePublicPath('VC'), null);
+  assert.equal(getEmbeddedTemplateBytes('VC'), null);
+  assert.equal(
+    getTemplatePublicPath('PLT'),
+    '/templates/FST07-FDT-PLT-1-261125_Worksheet_template.xlsx'
+  );
+  assert.ok(getEmbeddedFormalReportBytes('PLT'), 'PLT 261125 formal report bytes must be embedded');
+
+  // SO uses real plumbedLenM & waterTempC instead of hardcoded 45.0 m
+  const soMap = buildOfficialTemplateSheetCellMaps({
+    stpCode: 'SO',
+    reportRefNo: 'SO-260088',
+    jobNo: 'LT0002',
+    companyProjNo: 'P26002',
+    projectTitle: 'Sonic Site',
+    clientName: 'Client SO',
+    siteLocation: 'HK',
+    locationNote: 'BP01',
+    ambientTemp: '24 C',
+    weatherNote: 'Fine',
+    testedAt: '2026-12-25 09:00',
+    operatorName: 'Ben',
+    approvedSignatory: 'James',
+    pass: true,
+    equipmentRows: [],
+    measurementRows: [],
+    structured: {
+      kind: 'SO',
+      tubeCount: 4,
+      concreteAgeDays: 10,
+      waterTempC: 21.5,
+      shortestTubeLenM: 32.0,
+      plumbedLenM: 31.8,
+      scannedLenM: 31.5,
+      minPullingSec: 63,
+      actualPullingSec: 75,
+      lengthCheckOk: true,
+      tempOk: true,
+      pullingOk: true,
+      ageOk: true,
+      isPass: true,
+      profiles: [
+        { pair: '1-2', distMm: 1200, baseFatUs: 300, measFatUs: 305, energyDropDb: 1.2, waveSpeedMs: 3934, fatDelayPct: 1.7, anomaly: false },
+      ],
+    },
+  });
+  assert.equal(soMap['xl/worksheets/sheet1.xml']['F15'], '31.80 m');
+  assert.equal(soMap['xl/worksheets/sheet1.xml']['H16'], 21.5);
+  assert.equal(soMap['xl/worksheets/sheet1.xml']['E32'], 1.2);
+  assert.equal(soMap['xl/worksheets/sheet1.xml']['H32'], 31.5);
+  assert.equal(soMap['xl/worksheets/sheet1.xml']['O32'], 31.8);
+
+  // PLT 261125 worksheet & formal report avoid all formula cells
+  const pltParams = {
+    stpCode: 'PLT',
+    reportRefNo: 'PLT-260011',
+    jobRefNo: 'PLT-260011',
+    jobNo: 'LT0002',
+    companyProjNo: 'P26002',
+    projectTitle: 'PLT Site',
+    clientName: 'Client PLT',
+    siteLocation: 'Tsuen Wan',
+    locationNote: 'TP-01',
+    ambientTemp: '25.0 C',
+    weatherNote: 'Sunny',
+    testedAt: '2026-12-25 10:00',
+    operatorName: 'Ben',
+    approvedSignatory: 'James',
+    pass: true,
+    equipmentRows: [],
+    measurementRows: [],
+    structured: {
+      kind: 'PLT' as const,
+      plateShape: 'square' as const,
+      plateSizeMm: 300,
+      areaM2: 0.09,
+      workingKpa: 250,
+      peakPressureKpa: 750,
+      peakLoadKn: 67.5,
+      peakSettlementMm: 10.2,
+      limitMm: 45,
+      creepRateMm10m: 0.03,
+      esMpa: 18.5,
+      isPass: true,
+      steps: [
+        { stepName: 'C1 · 0.5W', loadKn: 11.25, pressureKpa: 125, g1: 1.8, g2: 1.9, g3: 1.85, g4: 1.82, meanMm: 1.84 },
+        { stepName: 'C2 · 2.0W', loadKn: 45.0, pressureKpa: 500, g1: 6.4, g2: 6.5, g3: 6.45, g4: 6.42, meanMm: 6.44 },
+      ],
+    },
+  };
+  const pltWs = buildOfficialTemplateSheetCellMaps(pltParams);
+  assert.ok(pltWs['xl/worksheets/sheet1.xml']);
+  assert.ok(pltWs['xl/worksheets/sheet2.xml']);
+  for (const fCell of ['B32', 'B36', 'B37', 'B38', 'F30', 'F31', 'F32', 'F33']) {
+    assert.equal(fCell in pltWs['xl/worksheets/sheet1.xml'], false, `Formula cell ${fCell} must not be overwritten`);
+  }
+  for (const fCell of ['D7', 'H7', 'I7', 'N7', 'O7', 'P7']) {
+    assert.equal(fCell in pltWs['xl/worksheets/sheet2.xml'], false, `Formula cell ${fCell} must not be overwritten`);
+  }
+
+  const pltRt = buildPltFormalReportCellMaps(pltParams);
+  const inp = pltRt['xl/worksheets/sheet1.xml'];
+  for (const fCell of ['L18', 'L20', 'L21', 'L24', 'C54', 'H54', 'M54', 'N54', 'P54', 'Q54']) {
+    assert.equal(fCell in inp, false, `RT formula cell ${fCell} must not be overwritten`);
+  }
+  assert.equal(inp['E54'], 1);
+  assert.equal(inp['E55'], 2);
+
+  // Real binary ZIP round-trip on 261125 official Excel files
+  const wsPath = path.resolve(process.cwd(), 'public/templates/FST07-FDT-PLT-1-261125_Worksheet_template.xlsx');
+  const rtPath = path.resolve(process.cwd(), 'public/server-docs/reports/FDT-PLT-RT-1-261125_Report_template.xlsx');
+  const wsOut = await fillXlsxTemplateBuffer(new Uint8Array(fs.readFileSync(wsPath)), pltWs);
+  const rtOut = await fillXlsxTemplateBuffer(new Uint8Array(fs.readFileSync(rtPath)), pltRt);
+  assert.deepEqual(Array.from(wsOut.subarray(0, 4)), [0x50, 0x4b, 0x03, 0x04]);
+  assert.deepEqual(Array.from(rtOut.subarray(0, 4)), [0x50, 0x4b, 0x03, 0x04]);
 });
 
 

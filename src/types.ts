@@ -1,5 +1,64 @@
 export type UserRole = 'operator' | 'as' | 'quality' | 'admin';
 
+export type TestCode = 'KD' | 'SO' | 'FC' | 'BL' | 'PO' | 'PLT' | 'VC';
+
+export type ReportWorkflowStage =
+  | 'not_started'
+  | 'field_done'
+  | 'draft_report'
+  | 'as_reviewed'
+  | 'issued'
+  | 'delivered';
+
+export type OfficialDocCategory =
+  | 'order_form'
+  | 'stp'
+  | 'worksheet'
+  | 'formal_report'
+  | 'daily_record'
+  | 'supporting_ref'
+  | 'cal_cert';
+
+export interface ProjectTestPlanItem {
+  testCode: TestCode;
+  enabled: boolean;
+  specProfile?: string;
+  targetQty?: number;
+  worksOrderRef?: string;
+  preferredEquipmentCodes?: string[];
+  assignedOperators?: string[];
+  assignedSignatory?: string;
+  notes?: string;
+  updatedAt?: string;
+}
+
+export interface ProjectDocAttachment {
+  id: string;
+  testCode: TestCode;
+  category: OfficialDocCategory;
+  fileName: string;
+  fileSize: string;
+  driveId?: string;
+  driveViewUrl?: string;
+  serverPath?: string;
+  uploadedBy: string;
+  uploadedAt: string;
+  note?: string;
+}
+
+export interface ProjectTestContext {
+  jobNo: string;
+  testCode: TestCode;
+  companyProjNo?: string;
+  shortName?: string;
+  projectTitle?: string;
+  clientName?: string;
+  contractNo?: string;
+  testLocation?: string;
+  specProfile?: string;
+  worksOrderRef?: string;
+}
+
 export interface UserAccount {
   id: string;
   staffId: string;
@@ -105,6 +164,14 @@ export interface JobItem {
   contractNo?: string;
   status: 'active' | 'completed';
   remark?: string;
+  selectedTestItems?: TestCode[];
+  testPlans?: ProjectTestPlanItem[];
+  projectDocAttachments?: ProjectDocAttachment[];
+  contractQuotaMeta?: {
+    tenderRef?: string;
+    contractRef?: string;
+    commercialVaultDriveId?: string;
+  };
   updatedAt?: string;
 }
 
@@ -207,6 +274,14 @@ export interface FieldCalcRecord {
   driveFolderId?: string;
   driveManifestPath?: string;
   driveSyncStatus?: 'synced' | 'uploading' | 'local_saved';
+  usedEquipmentCodes?: string[];
+  reportStage?: ReportWorkflowStage;
+  formalReportTemplateCode?: string;
+  formalReportOutputAttachment?: SharedDocAttachment;
+  asReviewedBy?: string;
+  asReviewedAt?: string;
+  issuedAt?: string;
+  deliveredAt?: string;
   updatedAt?: string;
 }
 

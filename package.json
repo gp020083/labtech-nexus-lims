@@ -12,6 +12,7 @@
     "build:gas": "node scripts/gen-dark-theme.mjs && node scripts/gen-embedded-templates.mjs && tsc -b && vite build --mode gas",
     "build:gh": "node scripts/gen-dark-theme.mjs && node scripts/gen-embedded-templates.mjs && tsc -b && vite build --mode ghpages",
     "lint": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

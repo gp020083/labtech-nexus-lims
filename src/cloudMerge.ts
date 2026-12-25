@@ -8,8 +8,67 @@ import {
   CalCertAttachment,
   SharedDocAttachment,
   DriveVaultFile,
+  ProjectTestPlanItem,
+  ProjectDocAttachment,
+  TestCode,
 } from './types';
 import { isOfficialJobRefNo, normalizeCalcRecordsJobRef } from './utils/completedWorksheetGenerator';
+
+function mergeProjectTestPlans(
+  remotePlans?: ProjectTestPlanItem[],
+  localPlans?: ProjectTestPlanItem[]
+): { list: ProjectTestPlanItem[]; changed: boolean } {
+  const map = new Map<TestCode, ProjectTestPlanItem>();
+  let changed = false;
+  for (const r of remotePlans || []) {
+    if (r?.testCode) map.set(r.testCode, r);
+  }
+  for (const l of localPlans || []) {
+    if (!l?.testCode) continue;
+    const existing = map.get(l.testCode);
+    if (!existing) {
+      map.set(l.testCode, l);
+      changed = true;
+    } else if (isNewer(l.updatedAt, existing.updatedAt)) {
+      map.set(l.testCode, { ...existing, ...l });
+      changed = true;
+    }
+  }
+  return { list: Array.from(map.values()), changed };
+}
+
+function mergeJobItem(rJob: JobItem, lJob: JobItem): { job: JobItem; changed: boolean } {
+  const plansMerge = mergeProjectTestPlans(rJob.testPlans, lJob.testPlans);
+  const attMerge = mergeById<ProjectDocAttachment>(rJob.projectDocAttachments, lJob.projectDocAttachments);
+  const localNewer = isNewer(lJob.updatedAt, rJob.updatedAt);
+
+  if (!localNewer && !plansMerge.changed && !attMerge.added) {
+    return { job: rJob, changed: false };
+  }
+
+  const base: JobItem = localNewer ? { ...rJob, ...lJob } : { ...rJob };
+  const mergedPlans = plansMerge.list;
+  const mergedSelected: TestCode[] | undefined =
+    mergedPlans.length > 0
+      ? mergedPlans.filter((p) => p.enabled !== false).map((p) => p.testCode)
+      : localNewer
+      ? lJob.selectedTestItems ?? rJob.selectedTestItems
+      : rJob.selectedTestItems ?? lJob.selectedTestItems;
+
+  return {
+    job: {
+      ...base,
+      selectedTestItems: mergedSelected,
+      testPlans: mergedPlans.length > 0 ? mergedPlans : base.testPlans,
+      projectDocAttachments:
+        attMerge.list.length > 0 ? attMerge.list : base.projectDocAttachments,
+      contractQuotaMeta: localNewer
+        ? { ...rJob.contractQuotaMeta, ...lJob.contractQuotaMeta }
+        : rJob.contractQuotaMeta ?? lJob.contractQuotaMeta,
+    },
+    changed: true,
+  };
+}
 
 export interface AppPersistedState {
   jobs: JobItem[];
@@ -228,7 +287,7 @@ export function mergeUnsyncedLocalIntoRemote(
     return eq;
   });
 
-  // 3. Merge Jobs by No, respecting updatedAt for local edits
+  // 3. Merge Jobs by No, merging testPlans per testCode & unioning projectDocAttachments
   const jobMap = new Map<string, JobItem>();
   for (const rJob of remote.jobs || []) jobMap.set(rJob.no, rJob);
   const extraJobs: JobItem[] = [];
@@ -237,9 +296,12 @@ export function mergeUnsyncedLocalIntoRemote(
     if (!rJob) {
       extraJobs.push(lJob);
       hasLocalAdditions = true;
-    } else if (isNewer(lJob.updatedAt, rJob.updatedAt)) {
-      jobMap.set(lJob.no, { ...rJob, ...lJob });
-      hasLocalAdditions = true;
+    } else {
+      const mergedRes = mergeJobItem(rJob, lJob);
+      if (mergedRes.changed) {
+        jobMap.set(lJob.no, mergedRes.job);
+        hasLocalAdditions = true;
+      }
     }
   }
   const jobs = [...extraJobs, ...Array.from(jobMap.values())];
@@ -316,6 +378,7 @@ export function mergeUnsyncedLocalIntoRemote(
       const wsUrlPick = pickControlledTestField(rT.worksheetUrl, lT.worksheetUrl, remoteHasUpdatedAt);
       const orderPick = pickControlledTestField(rT.orderFormUrl, lT.orderFormUrl, remoteHasUpdatedAt);
       const dailyPick = pickControlledTestField(rT.dailyRecordUrl, lT.dailyRecordUrl, remoteHasUpdatedAt);
+      const muPick = pickControlledTestField(rT.muTemplateUrl, lT.muTemplateUrl, remoteHasUpdatedAt);
 
       const staleRevOnRemote =
         (!rT.stpRev && !!lT.stpRev) ||
@@ -331,6 +394,7 @@ export function mergeUnsyncedLocalIntoRemote(
         wsUrlPick.upgradedFromLocal ||
         orderPick.upgradedFromLocal ||
         dailyPick.upgradedFromLocal ||
+        muPick.upgradedFromLocal ||
         staleRevOnRemote ||
         staleDateOnRemote;
 
@@ -347,10 +411,7 @@ export function mergeUnsyncedLocalIntoRemote(
         (!rT.keyParams?.length && !!lT.keyParams?.length) ||
         (!rT.versions?.length && !!lT.versions?.length);
 
-      const rawMergedFiles = filesMerge.list.length > 0 ? filesMerge.list : base.stpFiles || [];
-      const cleanMergedFiles = rawMergedFiles.filter(
-        (f) => !((f.id && f.id.endsWith('-mu')) || /\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`))
-      );
+      const mergedStpFiles = filesMerge.list.length > 0 ? filesMerge.list : base.stpFiles || [];
 
       testMap.set(lT.code, {
         ...base,
@@ -365,12 +426,12 @@ export function mergeUnsyncedLocalIntoRemote(
         worksheetUrl: wsUrlPick.value,
         orderFormUrl: orderPick.value,
         dailyRecordUrl: dailyPick.value,
-        muTemplateUrl: undefined,
+        muTemplateUrl: muPick.value,
         keyParams: preferLocalArrays && lT.keyParams?.length ? lT.keyParams : base.keyParams,
         versions: preferLocalArrays && lT.versions?.length ? lT.versions : base.versions,
         equipmentTypes:
           preferLocalArrays && lT.equipmentTypes?.length ? lT.equipmentTypes : base.equipmentTypes,
-        stpFiles: cleanMergedFiles,
+        stpFiles: mergedStpFiles,
         calCerts: certsMerge.list.length > 0 ? certsMerge.list : base.calCerts,
       });
     }
@@ -384,6 +445,21 @@ export function mergeUnsyncedLocalIntoRemote(
     const rC = calcMap.get(lC.id);
     if (!rC) {
       calcMap.set(lC.id, lC);
+      hasLocalAdditions = true;
+    } else if (isNewer(lC.updatedAt, rC.updatedAt)) {
+      calcMap.set(lC.id, {
+        ...rC,
+        ...lC,
+        jobRefNo: isOfficialJobRefNo(lC.jobRefNo) ? lC.jobRefNo : rC.jobRefNo,
+        usedEquipmentCodes: lC.usedEquipmentCodes ?? rC.usedEquipmentCodes,
+        reportStage: lC.reportStage ?? rC.reportStage,
+        formalReportTemplateCode: lC.formalReportTemplateCode ?? rC.formalReportTemplateCode,
+        formalReportOutputAttachment: lC.formalReportOutputAttachment ?? rC.formalReportOutputAttachment,
+        asReviewedBy: lC.asReviewedBy ?? rC.asReviewedBy,
+        asReviewedAt: lC.asReviewedAt ?? rC.asReviewedAt,
+        issuedAt: lC.issuedAt ?? rC.issuedAt,
+        deliveredAt: lC.deliveredAt ?? rC.deliveredAt,
+      });
       hasLocalAdditions = true;
     } else if (!isOfficialJobRefNo(rC.jobRefNo) && isOfficialJobRefNo(lC.jobRefNo)) {
       calcMap.set(lC.id, { ...rC, jobRefNo: lC.jobRefNo });

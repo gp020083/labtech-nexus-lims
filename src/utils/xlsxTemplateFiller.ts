@@ -342,19 +342,24 @@ export function buildOfficialTemplateSheetCellMaps(
 
   if (stp === 'KD') {
     const kd = st?.kind === 'KD' ? st : undefined;
+    const used = (params.record?.usedEquipmentCodes || []).map((c) => c.trim()).filter(Boolean);
+    const pickUsed = (prefix: string, fallbackKeywords: string[], fallback: string): string => {
+      const fromUsed = used.find((c) => c.toUpperCase().includes(prefix.toUpperCase()));
+      return fromUsed || findEqCode(fallbackKeywords, fallback);
+    };
     const pileDia = kd?.pileDiaMm ?? 2500;
     const depthM = kd?.depthM ?? 45.0;
     const dxMm = kd?.dxMm ?? 85;
     const dyMm = kd?.dyMm ?? 60;
     const offsetM = Number(((kd?.offsetMm ?? 104) / 1000).toFixed(4));
     const ratioV = kd?.ratioDenom ?? 432;
-    const kmId = findEqCode(['km', 'koden'], 'LT-KM-04');
-    const mtId = findEqCode(['mt', 'tape'], 'LT-MT-06');
-    const srId = findEqCode(['sr', 'rule'], 'LT-SR-10');
-    const dmId = findEqCode(['dm', 'dip'], 'LT-DM-01');
-    const dcId = findEqCode(['dc', 'caliper'], 'LT-DC-03');
-    const lvId = findEqCode(['lv', 'level'], 'LT-LV-01');
-    const tmId = findEqCode(['tm', 'therm'], 'LT-TM-01');
+    const kmId = pickUsed('LT-KM-', ['km', 'koden'], 'LT-KM-04');
+    const mtId = pickUsed('LT-MT-', ['mt', 'tape'], 'LT-MT-06');
+    const srId = pickUsed('LT-SR-', ['sr', 'rule'], 'LT-SR-10');
+    const dmId = pickUsed('LT-DM-', ['dm', 'dip'], 'LT-DM-01');
+    const dcId = pickUsed('LT-DC-', ['dc', 'caliper'], 'LT-DC-03');
+    const lvId = pickUsed('LT-LV-', ['lv', 'level'], 'LT-LV-01');
+    const tmId = pickUsed('LT-TM-', ['tm', 'therm'], 'LT-TM-01');
 
     return {
       'xl/worksheets/sheet1.xml': {
@@ -411,31 +416,71 @@ export function buildOfficialTemplateSheetCellMaps(
   }
 
   if (stp === 'SO') {
+    const so = st?.kind === 'SO' ? st : undefined;
     const caId = findEqCode(['ca', 'sonic', 'champ'], 'LT-CA-01');
     const mtId = findEqCode(['mt', 'tape'], 'LT-MT-06');
     const tmId = findEqCode(['tm', 'therm'], 'LT-TM-01');
+    const soCells: Record<string, string | number> = {
+      F4: clientName,
+      Z4: jobRefNo,
+      F5: projectTitle,
+      Z5: worksOrderNo,
+      Z6: 'ASTM D6760-16',
+      F7: siteLocation,
+      Z7: dateOnly,
+      F8: clientName,
+      F11: locationNote,
+      F12: 'Bored Pile',
+      Z15: 'New',
+      Z17: caId,
+      F18: mtId,
+      Q18: tmId,
+      Z18: `${caId}-PRB`,
+      F54: operatorName,
+      F55: approvedSignatory,
+    };
+
+    if (so?.plumbedLenM && Number.isFinite(so.plumbedLenM)) {
+      soCells.F15 = `${so.plumbedLenM.toFixed(2)} m`;
+    }
+    const maxChordMm = so?.profiles?.reduce((mx, p) => Math.max(mx, p.distMm || 0), 0) || 0;
+    if (maxChordMm > 0) {
+      soCells.Z11 = `${(maxChordMm / 1000).toFixed(2)} m`;
+    }
+    if (typeof so?.waterTempC === 'number' && Number.isFinite(so.waterTempC)) {
+      const tVal = Number(so.waterTempC.toFixed(1));
+      soCells.H16 = tVal;
+      soCells.P16 = tVal;
+      if ((so.tubeCount || 0) >= 3) soCells.AB16 = tVal;
+      if ((so.tubeCount || 0) >= 4) soCells.AG16 = tVal;
+    }
+
+    const pairRowMap: Record<string, number> = {
+      '1-2': 32, '1-3': 33, '1-4': 34, '1-5': 35, '1-6': 36,
+      '2-3': 37, '2-4': 38, '2-5': 39, '2-6': 40,
+      '3-4': 41, '3-5': 42, '3-6': 43,
+      '4-5': 44, '4-6': 45, '5-6': 46,
+    };
+    if (so?.profiles?.length) {
+      for (const p of so.profiles) {
+        const key = (p.pair || '').replace(/\s+/g, '');
+        const r = pairRowMap[key];
+        if (!r) continue;
+        soCells[`E${r}`] = Number((p.distMm / 1000).toFixed(3));
+        if (Number.isFinite(so.scannedLenM)) soCells[`H${r}`] = Number(so.scannedLenM.toFixed(2));
+        if (Number.isFinite(so.plumbedLenM)) soCells[`O${r}`] = Number(so.plumbedLenM.toFixed(2));
+        if (Number.isFinite(so.plumbedLenM) && Number.isFinite(so.scannedLenM)) {
+          soCells[`V${r}`] = Number((so.plumbedLenM - so.scannedLenM).toFixed(2));
+        }
+      }
+    }
+    if (typeof so?.actualPullingSec === 'number' && so.actualPullingSec > 0) {
+      const rate = so.scannedLenM > 0 ? (so.scannedLenM / so.actualPullingSec).toFixed(2) : '';
+      soCells.AF24 = `Pull ${so.actualPullingSec}s${rate ? ` · ${rate} m/s` : ''}`;
+    }
+
     return {
-      'xl/worksheets/sheet1.xml': {
-        F4: clientName,
-        Z4: jobRefNo,
-        F5: projectTitle,
-        Z5: worksOrderNo,
-        Z6: 'ASTM D6760-16',
-        F7: siteLocation,
-        Z7: dateOnly,
-        F8: clientName,
-        F11: locationNote,
-        Z11: '2.50 m',
-        F12: 'Bored Pile',
-        F15: '45.0 m',
-        Z15: 'New',
-        Z17: caId,
-        F18: mtId,
-        Q18: tmId,
-        Z18: `${caId}-PRB`,
-        F54: operatorName,
-        F55: approvedSignatory,
-      },
+      'xl/worksheets/sheet1.xml': soCells,
     };
   }
 
@@ -499,41 +544,62 @@ export function buildOfficialTemplateSheetCellMaps(
     };
   }
 
-  // Default / PLT: FST07-FDT-PLT-1-261028_Worksheet_template.xlsx (Sheet: Plate Loading Test Form)
+  if (stp === 'VC') {
+    // Official editable FST08-INC.xlsx has not been issued on LabTech Server yet.
+    return {};
+  }
+
+  // PLT: FST07-FDT-PLT-1-261125_Worksheet_template.xlsx (2 sheets; never touch formula cells)
   const plt = st?.kind === 'PLT' ? st : undefined;
-  const pltCells: Record<string, string | number> = {
-    A6: `Plate Load Test No. \t:\t ${jobRefNo} (${locationNote} · ${projectTitle})`,
-    D47: plt
-      ? `Peak Pressure = ${plt.peakPressureKpa.toFixed(1)} kPa (${plt.peakLoadKn.toFixed(1)} kN); Max Settlement = ${plt.peakSettlementMm.toFixed(2)} mm; Es = ${plt.esMpa ? plt.esMpa.toFixed(2) : '—'} MPa.`
-      : `Plate Load Test (${contractNo}) completed per STP07-PLT.`,
-    D49: operatorName,
-    L49: approvedSignatory,
-    D51: dateOnly,
-    L51: dateOnly,
+  const lcId = findEqCode(['lc', 'load'], 'LT-LC-01');
+  const dgId = findEqCode(['dg', 'dial'], 'LT-DG-01');
+  const tmId = findEqCode(['tm', 'therm'], 'LT-TM-02');
+  const sheet1Cells: Record<string, string | number> = {
+    B6: clientName,
+    F6: jobRefNo,
+    B7: projectTitle,
+    F7: contractNo,
+    B8: siteLocation,
+    F8: worksOrderNo,
+    B9: locationNote,
+    F9: 'BS 1377-9 Cl. 4.1 / BD CoP Cl. 8.2',
+    F10: dateOnly,
+    F11: dateOnly,
+    F12: `${en(params.weatherNote, 'Fine')} / ${en(params.ambientTemp, '26.5 C')}`,
+    B17: lcId,
+    B19: dgId,
+    B23: tmId,
+    B29: plt?.plateShape === 'circular' ? 'Circular' : 'Square',
+    B30: plt?.plateSizeMm ?? 300,
+    B41: plt?.workingKpa ?? 250,
+    B53: operatorName,
+    F53: approvedSignatory,
+    B54: dateOnly,
+    F54: dateOnly,
   };
 
+  const sheet2Cells: Record<string, string | number> = {};
   if (plt?.steps?.length) {
+    const ambVal = parseFloat(params.ambientTemp) || 26.5;
     plt.steps.forEach((step, idx) => {
-      const r = 11 + idx;
-      if (r <= 45) {
-        pltCells[`A${r}`] = dateOnly;
-        pltCells[`B${r}`] = step.stepName;
-        pltCells[`C${r}`] = parseFloat(params.ambientTemp) || 26.5;
-        pltCells[`E${r}`] = Number(step.pressureKpa.toFixed(1));
-        pltCells[`F${r}`] = Number(step.loadKn.toFixed(2));
-        pltCells[`G${r}`] = Number(step.loadKn.toFixed(2));
-        pltCells[`H${r}`] = Number(step.g1.toFixed(2));
-        pltCells[`I${r}`] = Number(step.g2.toFixed(2));
-        pltCells[`J${r}`] = Number(step.g3.toFixed(2));
-        pltCells[`L${r}`] = Number(step.g4.toFixed(2));
-        pltCells[`P${r}`] = Number(((step.g1 + step.g2 + step.g3 + step.g4) / 4).toFixed(2));
-        pltCells[`T${r}`] = Number(step.meanMm.toFixed(2));
+      const r = 7 + idx;
+      if (r <= 186) {
+        sheet2Cells[`B${r}`] = dateOnly;
+        sheet2Cells[`C${r}`] = timeOnly;
+        sheet2Cells[`E${r}`] = ambVal;
+        sheet2Cells[`F${r}`] = step.stepName;
+        sheet2Cells[`G${r}`] = Number(step.loadKn.toFixed(2));
+        sheet2Cells[`J${r}`] = Number(step.g1.toFixed(2));
+        sheet2Cells[`K${r}`] = Number(step.g2.toFixed(2));
+        sheet2Cells[`L${r}`] = Number(step.g3.toFixed(2));
+        sheet2Cells[`M${r}`] = Number(step.g4.toFixed(2));
       }
     });
   }
 
   return {
-    'xl/worksheets/sheet1.xml': pltCells,
+    'xl/worksheets/sheet1.xml': sheet1Cells,
+    'xl/worksheets/sheet2.xml': sheet2Cells,
   };
 }
 
@@ -745,7 +811,7 @@ export async function fillXlsxTemplateBuffer(
   return out;
 }
 
-export function getTemplatePublicPath(stpCode: string): string {
+export function getTemplatePublicPath(stpCode: string): string | null {
   const clean = (stpCode || 'KD').trim().toUpperCase();
   switch (clean) {
     case 'FC':
@@ -757,8 +823,9 @@ export function getTemplatePublicPath(stpCode: string): string {
     case 'PO':
       return '/templates/FST06-RKT-D5731-2-260421_Worksheet_template.xlsx';
     case 'PLT':
+      return '/templates/FST07-FDT-PLT-1-261125_Worksheet_template.xlsx';
     case 'VC':
-      return '/templates/FST07-FDT-PLT-1-261028_Worksheet_template.xlsx';
+      return null;
     case 'KD':
     default:
       return '/templates/FST02-FDT-TM3-6-260612_Worksheet_template.xlsx';

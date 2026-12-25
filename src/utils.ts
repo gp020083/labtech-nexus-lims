@@ -37,7 +37,7 @@ export interface CalStatusResult {
   canUseInTest: boolean;
 }
 
-export function getEquipmentCalStatus(eq: EquipmentItem, today = REF_TODAY, lang: 'zh' | 'en' = 'zh'): CalStatusResult {
+export function getEquipmentCalStatus(eq: EquipmentItem, today = getHkTodayIso(), lang: 'zh' | 'en' = 'zh'): CalStatusResult {
   const en = lang === 'en';
   const disposed = /dispos/i.test(eq.loc) || /dispos/i.test(eq.store);
   if (disposed) {
@@ -70,10 +70,29 @@ export function getEquipmentCalStatus(eq: EquipmentItem, today = REF_TODAY, lang
   return { kind: 'ok', label: en ? 'Cal Valid' : 'Cal 有效', daysLeft: d, mismatch, disposed: false, effectiveDue: eq.due, canUseInTest: true };
 }
 
-export function nowTimestamp(): string {
-  const d = new Date();
+export function nowTimestamp(dateObj: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Hong_Kong',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(dateObj);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    const rawH = parts.find((p) => p.type === 'hour')?.value;
+    const min = parts.find((p) => p.type === 'minute')?.value;
+    if (y && m && d && rawH && min) {
+      const h = rawH === '24' ? '00' : rawH;
+      return `${y}-${m}-${d} ${h}:${min}`;
+    }
+  } catch {}
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
 }
 
 function resolveActiveLang(explicitLang?: 'zh' | 'en'): 'zh' | 'en' {

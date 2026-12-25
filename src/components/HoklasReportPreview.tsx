@@ -17,6 +17,7 @@ import {
   toEnglishWorksheetText,
   triggerCompletedExcelDownload,
 } from '../utils/completedWorksheetGenerator';
+import { triggerPltFormalReportDownload } from '../utils/formalReportFiller';
 import { downloadCalcRecordCsv, getHkTodayIso } from '../utils';
 import { OfficialWorksheetView, OfficialFormSiteState } from './OfficialWorksheetView';
 import { OfficialFormalReportView } from './OfficialFormalReportView';
@@ -401,38 +402,60 @@ export const HoklasReportPreview: React.FC<HoklasReportPreviewProps> = ({
     window.print();
   };
 
+  const buildExcelParams = () => ({
+    stpCode: cleanStp,
+    reportRefNo: siteForm.jobRefNo || baseWorksheet.reportRefNo,
+    jobRefNo: siteForm.jobRefNo || baseWorksheet.reportRefNo,
+    worksOrderNo: siteForm.worksOrderNo,
+    batchNo: siteForm.batchNo,
+    sampleId: siteForm.sampleId,
+    testedAt: fallbackRecord.testedAt,
+    jobNo: siteForm.jobNo,
+    companyProjNo: siteForm.companyProjNo,
+    projectTitle: siteForm.projectTitle,
+    clientName: siteForm.clientName,
+    siteLocation: siteForm.siteLocation,
+    locationNote: siteForm.locationNote,
+    ambientTemp: siteForm.ambientTemp,
+    weatherNote: siteForm.weatherNote,
+    operatorName: activeOperator,
+    approvedSignatory: activeSignatory,
+    pass: fallbackRecord.pass,
+    equipmentRows: eqRows,
+    measurementRows,
+    structured: activeStructured,
+    tests,
+    equipmentRegistry: equipment,
+    job: resolvedJob,
+    record: fallbackRecord,
+  });
+
   const handleDownloadOfficialExcel = () => {
-    const outName = triggerCompletedExcelDownload({
-      stpCode: cleanStp,
-      reportRefNo: siteForm.jobRefNo || baseWorksheet.reportRefNo,
-      jobRefNo: siteForm.jobRefNo || baseWorksheet.reportRefNo,
-      worksOrderNo: siteForm.worksOrderNo,
-      batchNo: siteForm.batchNo,
-      sampleId: siteForm.sampleId,
-      testedAt: fallbackRecord.testedAt,
-      jobNo: siteForm.jobNo,
-      companyProjNo: siteForm.companyProjNo,
-      projectTitle: siteForm.projectTitle,
-      clientName: siteForm.clientName,
-      siteLocation: siteForm.siteLocation,
-      locationNote: siteForm.locationNote,
-      ambientTemp: siteForm.ambientTemp,
-      weatherNote: siteForm.weatherNote,
-      operatorName: activeOperator,
-      approvedSignatory: activeSignatory,
-      pass: fallbackRecord.pass,
-      equipmentRows: eqRows,
-      measurementRows,
-      structured: activeStructured,
-      tests,
-      equipmentRegistry: equipment,
-      job: resolvedJob,
-      record: fallbackRecord,
-    });
+    if (cleanStp === 'VC') {
+      pushToast(
+        tx('待公司發行 FST08-INC.xlsx · 請用 CSV', 'Pending official FST08-INC.xlsx · Use CSV'),
+        tx('伺服器尚未發行官方可編輯工作紙', 'No official editable worksheet on server yet')
+      );
+      return;
+    }
+    const outName = triggerCompletedExcelDownload(buildExcelParams());
+    if (!outName) {
+      pushToast(tx('未有官方 Excel 範本', 'No official Excel template'), cleanStp);
+      return;
+    }
     pushToast(
       tx('已下載公司原裝 Excel 工作紙', 'Official Excel Worksheet Downloaded'),
       outName
     );
+  };
+
+  const handleDownloadPltFormalReport = async () => {
+    const res = await triggerPltFormalReportDownload(buildExcelParams());
+    if (res.ok) {
+      pushToast(tx('已下載官方 PLT 正式報告 Excel', 'Official PLT Formal Report Downloaded'), res.fileName);
+    } else {
+      pushToast(tx('PLT 正式報告生成失敗', 'PLT Formal Report Download Failed'), res.fileName);
+    }
   };
 
   const pdfFileNameBadge = templateMeta.pdfTemplateName;
@@ -506,14 +529,36 @@ export const HoklasReportPreview: React.FC<HoklasReportPreviewProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleDownloadOfficialExcel}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 cursor-pointer whitespace-nowrap shadow-xs"
-                >
-                  <FileSpreadsheet className="h-3.5 w-3.5" />
-                  {tx('下載原裝 Excel', 'Official .xlsx')}
-                </button>
+                {cleanStp === 'VC' ? (
+                  <button
+                    type="button"
+                    disabled
+                    title={tx('待公司發行官方 FST08-INC.xlsx', 'Pending official FST08-INC.xlsx')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-700/80 px-3 py-2 text-[11px] font-bold text-slate-300 cursor-not-allowed whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5" />
+                    {tx('待公司發行 FST08-INC.xlsx · 請用 CSV', 'Pending FST08-INC.xlsx · Use CSV')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleDownloadOfficialExcel}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 cursor-pointer whitespace-nowrap shadow-xs"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5" />
+                    {tx('下載原裝 Excel', 'Official .xlsx')}
+                  </button>
+                )}
+                {cleanStp === 'PLT' && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadPltFormalReport}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-indigo-700 cursor-pointer whitespace-nowrap shadow-xs"
+                  >
+                    <Award className="h-3.5 w-3.5" />
+                    {tx('下載官方 PLT 正式報告 Excel', 'PLT Formal Report .xlsx')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handlePrintWorksheet}

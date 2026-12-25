@@ -3,6 +3,7 @@ import labtechLogoUrl from '../assets/labtech-logo.png';
 import { usePrefs } from '../prefs';
 import { FieldTabId, AccountMenu } from '../components/FieldNavShell';
 import { CalcToolId } from '../pages/ToolsPage';
+import { ProjectTestContext, TestCode } from '../types';
 import { MobileJobsView } from './MobileJobsView';
 import { MobileEquipmentView } from './MobileEquipmentView';
 import { StpPage } from '../pages/StpPage';
@@ -16,18 +17,42 @@ export const MobileAppShell: React.FC<{
   onSelect: (t: FieldTabId) => void;
   onOpenSearch: () => void;
   onOpenDriveSync: () => void;
-  toolJump: { mode?: 'calc' | 'specs'; tool?: CalcToolId } | null;
+  toolJump: { mode?: 'calc' | 'specs'; tool?: CalcToolId; projectContext?: ProjectTestContext } | null;
   onConsumeJump: () => void;
   onStartCalc?: (tool: CalcToolId) => void;
-}> = ({ activeTab, onSelect, onOpenSearch, onOpenDriveSync, toolJump, onConsumeJump, onStartCalc }) => {
+  activeProjectJobNo?: string | null;
+  onSelectActiveProject?: (jobNo: string | null) => void;
+  onStartProjectCalc?: (ctx: ProjectTestContext) => void;
+  onJumpProjectEquipment?: (ctx: ProjectTestContext) => void;
+  onJumpProjectSchedule?: (ctx: ProjectTestContext) => void;
+  onBackToProject?: (jobNo: string) => void;
+  equipmentJump?: { jobNo?: string; testCode?: TestCode } | null;
+  onConsumeEquipmentJump?: () => void;
+  calendarJump?: { jobNo?: string; testCode?: TestCode; site?: string } | null;
+  onConsumeCalendarJump?: () => void;
+}> = ({
+  activeTab,
+  onSelect,
+  onOpenSearch,
+  onOpenDriveSync,
+  toolJump,
+  onConsumeJump,
+  onStartCalc,
+  activeProjectJobNo,
+  onSelectActiveProject,
+  onStartProjectCalc,
+  onJumpProjectEquipment,
+  onJumpProjectSchedule,
+  onBackToProject,
+}) => {
   const { tx } = usePrefs();
 
   const navItems: { id: FieldTabId; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'jobs', label: tx('工程', 'Sites'), icon: MapPin },
+    { id: 'tools', label: tx('計算', 'Calc'), icon: Calculator },
     { id: 'equipment', label: tx('儀器', 'Gear'), icon: Wrench },
-    { id: 'stp', label: tx('文件', 'Docs'), icon: FileText },
-    { id: 'tools', label: tx('測試計算', 'Calc'), icon: Calculator },
     { id: 'calendar', label: tx('日曆', 'Schedule'), icon: CalendarDays },
+    { id: 'stp', label: tx('文件', 'Docs'), icon: FileText },
   ];
 
   return (
@@ -59,13 +84,24 @@ export const MobileAppShell: React.FC<{
         className="flex-1 w-full max-w-full min-w-0 overflow-x-hidden px-3 pt-3"
         style={{ paddingBottom: 'calc(6.25rem + env(safe-area-inset-bottom))' }}
       >
-        {activeTab === 'jobs' && <MobileJobsView onNavigateEquipment={() => onSelect('equipment')} />}
+        {activeTab === 'jobs' && (
+          <MobileJobsView
+            onNavigateEquipment={() => onSelect('equipment')}
+            initialActiveJobNo={activeProjectJobNo}
+            onActiveJobChange={onSelectActiveProject}
+            onStartProjectCalc={onStartProjectCalc}
+            onJumpProjectEquipment={onJumpProjectEquipment}
+            onJumpProjectSchedule={onJumpProjectSchedule}
+          />
+        )}
         {activeTab === 'equipment' && <MobileEquipmentView />}
         {activeTab === 'stp' && <StpPage onOpenDriveBatch={onOpenDriveSync} onStartCalc={onStartCalc} />}
         {activeTab === 'tools' && (
           <MobileToolsView
             forcedMode={toolJump?.mode || null}
             forcedTool={toolJump?.tool || null}
+            forcedProjectContext={toolJump?.projectContext || null}
+            onBackToProject={onBackToProject}
             onConsumeJump={onConsumeJump}
           />
         )}

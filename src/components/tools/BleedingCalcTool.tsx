@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../store';
+import { ProjectTestContext } from '../../types';
 import labtechLogoUrl from '../../assets/labtech-logo.png';
 import { usePrefs } from '../../prefs';
 import { getHkTodayIso } from '../../utils';
@@ -173,7 +174,10 @@ export function computeSpecimenCell(
   };
 }
 
-export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onViewAllSpecs }) => {
+export const BleedingCalcTool: React.FC<{
+  initialProjectContext?: ProjectTestContext | null;
+  onViewAllSpecs?: () => void;
+}> = ({ initialProjectContext, onViewAllSpecs }) => {
   const { jobs, tests, equipment, calcRecords, user, pushToast } = useApp();
   const { tx } = usePrefs();
 
@@ -185,6 +189,22 @@ export const BleedingCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ on
   const [projectTitle, setProjectTitle] = useState('');
   const [testLocation, setTestLocation] = useState('');
   const [contractNo, setContractNo] = useState('');
+
+  useEffect(() => {
+    if (!initialProjectContext?.jobNo) return;
+    setSelectedJobNo(initialProjectContext.jobNo);
+    setJobRefNo(generateSequentialJobRefNo(initialProjectContext.jobNo, 'BL', calcRecords));
+    if (initialProjectContext.clientName) setClientName(initialProjectContext.clientName);
+    if (initialProjectContext.projectTitle) setProjectTitle(initialProjectContext.projectTitle);
+    if (initialProjectContext.testLocation) setTestLocation(initialProjectContext.testLocation);
+    if (initialProjectContext.contractNo) setContractNo(initialProjectContext.contractNo);
+  }, [
+    initialProjectContext?.jobNo,
+    initialProjectContext?.clientName,
+    initialProjectContext?.projectTitle,
+    initialProjectContext?.testLocation,
+    initialProjectContext?.contractNo,
+  ]);
   const [batchNo, setBatchNo] = useState('');
   const [worksOrderNo, setWorksOrderNo] = useState('');
   const [locationInWork, setLocationInWork] = useState('');

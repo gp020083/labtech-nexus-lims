@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../store';
 import { usePrefs } from '../../prefs';
+import { ProjectTestContext } from '../../types';
 import { PltStructuredPayload } from '../../utils/completedWorksheetGenerator';
 import { ToolGuideCard } from './ToolGuideCard';
 import { Plus, RotateCcw, Eye, Sparkles } from 'lucide-react';
@@ -45,7 +46,10 @@ export function buildStandard3CycleSteps(workingKpa: number, areaM2: number, z0 
   });
 }
 
-export const PlateLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ onViewAllSpecs }) => {
+export const PlateLoadCalcTool: React.FC<{
+  initialProjectContext?: ProjectTestContext | null;
+  onViewAllSpecs?: () => void;
+}> = ({ initialProjectContext, onViewAllSpecs }) => {
   const { openPreviewDoc } = useApp();
   const { tx } = usePrefs();
   const [plateShape, setPlateShape] = useState<'square' | 'circular'>('square');
@@ -416,7 +420,7 @@ export const PlateLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ o
             <button type="button" onClick={() => openPreviewDoc({ title: tx('PLT — 平板載荷測試委託單', 'PLT — Plate Load Test Order Form'), url: '/server-docs/forms/FQS08-FDT-PLT_Test_Order_Form_261028.pdf', fileName: 'PLT_Test_Order_Form_261028.pdf' })} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 font-bold text-emerald-900 hover:bg-emerald-50 cursor-pointer">
               <Eye className="h-3 w-3" /> {tx('測試委託單', 'Order Form')}
             </button>
-            <button type="button" onClick={() => openPreviewDoc({ title: 'FST07-FDT-PLT-1-261028 — Plate Load Test Worksheet', url: '/server-docs/worksheets/FST07-FDT-PLT-1-261028_Worksheet_template.pdf' })} className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-white px-2.5 py-1 font-bold text-brand-deep hover:bg-brand-wash/40 cursor-pointer">
+            <button type="button" onClick={() => openPreviewDoc({ title: 'FST07-FDT-PLT-1-261125 — Plate Load Test Worksheet', url: '/server-docs/worksheets/FST07-FDT-PLT-1-261125_Worksheet_template.pdf' })} className="inline-flex items-center gap-1 rounded-lg border border-brand/40 bg-white px-2.5 py-1 font-bold text-brand-deep hover:bg-brand-wash/40 cursor-pointer">
               <Eye className="h-3 w-3" /> {tx('FST07 工作紙 PDF', 'FST07 PDF')}
             </button>
             <button type="button" onClick={() => openPreviewDoc({ title: 'FDT-PLT-RT-1-261028 — Plate Load Test Report Master Template', url: '/server-docs/reports/FDT-PLT-RT-1-261028_Report_template.pdf' })} className="inline-flex items-center gap-1 rounded-lg border border-amber-400 bg-white px-2.5 py-1 font-bold text-amber-900 hover:bg-amber-50 cursor-pointer">
@@ -561,6 +565,7 @@ export const PlateLoadCalcTool: React.FC<{ onViewAllSpecs?: () => void }> = ({ o
       <div className="xl:col-span-5 xl:sticky xl:top-20">
         <ToolGuideCard
           stpCode="PLT"
+          initialProjectContext={initialProjectContext}
           standardRef="BS 1377: Part 9: 1990 Cl. 4.1 · BD CoP Cl. 8.2 · HA EXC.T910.1 · STP07-PLT"
           formulaText={
             plateShape === 'square'

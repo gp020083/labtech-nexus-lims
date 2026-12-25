@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
 import { STATIC_DATA } from '../data/initialState';
-import { CalendarEvent } from '../types';
+import { CalendarEvent, TestCode } from '../types';
 import { checkFqs49AndConflicts, getStaffFqs49Role } from '../utils/limsRules';
 import { SharedDocUploadBox } from './SharedDocUploadBox';
 import { X, Trash2, CalendarDays, ShieldCheck, AlertTriangle } from 'lucide-react';
@@ -14,21 +14,33 @@ const TEST_CHOICES = [
   { key: 'BL', label: 'BL (Bleeding)' },
   { key: 'PO', label: 'PO (Point Load)' },
   { key: 'PLT', label: 'PLT (Plate Load)' },
+  { key: 'VC', label: 'VC (Verticality)' },
 ];
 
 export const CalendarEventModal: React.FC<{
   initialDate: string;
   existing?: CalendarEvent | null;
+  prefill?: { jobNo?: string; testCode?: TestCode; site?: string } | null;
+  onBackToProject?: (jobNo: string) => void;
   onClose: () => void;
-}> = ({ initialDate, existing, onClose }) => {
+}> = ({ initialDate, existing, prefill, onClose }) => {
   const { saveEvent, deleteEvent, uploadEventAttachment, jobs, events, equipment, pushToast } = useApp();
   const { lang, tx } = usePrefs();
-  const [type, setType] = useState<CalendarEvent['type']>(existing?.type || 'training');
-  const [title, setTitle] = useState(existing?.title || '');
+  const [type, setType] = useState<CalendarEvent['type']>(
+    existing?.type || (prefill?.jobNo ? 'site_test' : 'training')
+  );
+  const [title, setTitle] = useState(
+    existing?.title ||
+      (prefill?.jobNo && prefill?.testCode
+        ? `${prefill.jobNo} · ${prefill.testCode}`
+        : '')
+  );
   const [date, setDate] = useState(existing?.date || initialDate);
   const [timeSlot, setTimeSlot] = useState(existing?.timeSlot || '09:30 - 12:30');
-  const [site, setSite] = useState(existing?.site || 'Fanling Lab Training Room');
-  const [tests, setTests] = useState<string[]>(existing?.tests || ['SO']);
+  const [site, setSite] = useState(existing?.site || prefill?.site || 'Fanling Lab Training Room');
+  const [tests, setTests] = useState<string[]>(
+    existing?.tests || (prefill?.testCode ? [prefill.testCode] : ['SO'])
+  );
   const [operators, setOperators] = useState<string[]>(existing?.operators || ['Shih Chak Lung, Ben']);
   const [notes, setNotes] = useState(existing?.notes || '');
 
@@ -74,6 +86,7 @@ export const CalendarEventModal: React.FC<{
         timeSlot: timeSlot.trim(),
         dateTentative: false,
         site: site.trim(),
+        jobNo: existing?.jobNo || prefill?.jobNo,
         tests,
         operators,
         helpers: existing?.helpers || [],

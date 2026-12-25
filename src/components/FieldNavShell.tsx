@@ -138,11 +138,11 @@ export const FieldNavShell: React.FC<{
   const { tx } = usePrefs();
 
   const tabs: { id: FieldTabId; label: string; mobileLabel: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'stp', label: tx('文件', 'Documents'), mobileLabel: tx('文件', 'Docs'), icon: FileText },
-    { id: 'tools', label: tx('測試計算', 'Calculators'), mobileLabel: tx('計算', 'Calc'), icon: Calculator },
-    { id: 'equipment', label: tx('儀器', 'Equipment'), mobileLabel: tx('儀器', 'Gear'), icon: Wrench },
-    { id: 'jobs', label: tx('工程及地盤', 'Sites'), mobileLabel: tx('地盤', 'Sites'), icon: MapPin },
+    { id: 'jobs', label: tx('工程專案', 'Projects'), mobileLabel: tx('工程', 'Sites'), icon: MapPin },
+    { id: 'tools', label: tx('現場計算與工作紙', 'Calculators'), mobileLabel: tx('計算', 'Calc'), icon: Calculator },
+    { id: 'equipment', label: tx('儀器管理', 'Equipment'), mobileLabel: tx('儀器', 'Gear'), icon: Wrench },
     { id: 'calendar', label: tx('排程日曆', 'Schedule'), mobileLabel: tx('日曆', 'Schedule'), icon: CalendarDays },
+    { id: 'stp', label: tx('受控文件與考牌', 'Quality Vault'), mobileLabel: tx('文件', 'Docs'), icon: FileText },
   ];
 
   const calAlertCount = equipment

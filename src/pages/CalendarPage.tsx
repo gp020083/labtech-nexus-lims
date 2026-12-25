@@ -1,10 +1,10 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { usePermissions } from '../permissions';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
 import { STATIC_DATA } from '../data/initialState';
-import { CalendarEvent } from '../types';
-import { REF_TODAY } from '../utils';
+import { CalendarEvent, TestCode } from '../types';
+import { getHkTodayIso } from '../utils';
 import { CalendarEventModal } from '../components/CalendarEventModal';
 import { DailyDispatchModal } from '../components/DailyDispatchModal';
 import { ChevronLeft, ChevronRight, Plus, CalendarDays, BookOpen, MapPin, Users, Clock, Edit3, MessageSquareShare, FileText } from 'lucide-react';
@@ -37,19 +37,38 @@ function buildMonthGrid(year: number, month: number) {
   });
 }
 
-export const CalendarPage: React.FC = () => {
+export const CalendarPage: React.FC<{
+  forcedPrefill?: { jobNo?: string; testCode?: TestCode; site?: string } | null;
+  onConsumePrefill?: () => void;
+  onBackToProject?: (jobNo: string) => void;
+}> = ({ forcedPrefill, onConsumePrefill, onBackToProject }) => {
   const { events, user, setStpPreviewCode, openPreviewDoc } = useApp();
   const { lang, tx } = usePrefs();
   const perms = usePermissions();
-  const [initY, initM] = useMemo(() => REF_TODAY.split('-').map(Number), []);
+  const hkToday = getHkTodayIso();
+  const [initY, initM] = useMemo(() => hkToday.split('-').map(Number), [hkToday]);
   const [year, setYear] = useState(initY || 2026);
   const [month, setMonth] = useState((initM || 11) - 1);
   const [typeFilter, setTypeFilter] = useState<'all' | 'site_test' | 'training' | 'hoklas'>('all');
   const [myOnly, setMyOnly] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(REF_TODAY);
-  const [modalState, setModalState] = useState<{ date: string; ev?: CalendarEvent } | null>(null);
+  const [selectedDate, setSelectedDate] = useState(hkToday);
+  const [modalState, setModalState] = useState<{
+    date: string;
+    ev?: CalendarEvent;
+    prefill?: { jobNo?: string; testCode?: TestCode; site?: string };
+  } | null>(null);
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const detailWindowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (forcedPrefill?.jobNo || forcedPrefill?.testCode) {
+      setModalState({
+        date: selectedDate,
+        prefill: forcedPrefill,
+      });
+      onConsumePrefill?.();
+    }
+  }, [forcedPrefill, onConsumePrefill, selectedDate]);
 
   const holidayMap = useMemo(() => new Map(STATIC_DATA.holidays.map((h: any) => [h.date, h])), []);
   const cells = useMemo(() => buildMonthGrid(year, month), [year, month]);
@@ -119,9 +138,11 @@ export const CalendarPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setYear(initY || 2026);
-                  setMonth((initM || 11) - 1);
-                  setSelectedDate(REF_TODAY);
+                  const t = getHkTodayIso();
+                  const [ty, tm] = t.split('-').map(Number);
+                  setYear(ty || 2026);
+                  setMonth((tm || 11) - 1);
+                  setSelectedDate(t);
                 }}
                 className="ml-0.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-100 cursor-pointer"
               >
@@ -212,7 +233,7 @@ export const CalendarPage: React.FC = () => {
             const hol = holidayMap.get(c.key) as any;
             const dayEvents = eventsByDate.get(c.key) || [];
             const isSelected = c.key === selectedDate;
-            const isToday = c.key === REF_TODAY;
+            const isToday = c.key === hkToday;
 
             return (
               <div
@@ -453,6 +474,8 @@ export const CalendarPage: React.FC = () => {
         <CalendarEventModal
           initialDate={modalState.date}
           existing={modalState.ev || null}
+          prefill={modalState.prefill || null}
+          onBackToProject={onBackToProject}
           onClose={() => setModalState(null)}
         />
       )}

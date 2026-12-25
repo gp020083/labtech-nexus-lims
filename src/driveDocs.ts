@@ -15,10 +15,22 @@ export interface ResolvedDocLink {
 const LOCAL_COMPANION_PDF_OVERRIDES: Record<string, string> = {
   '/server-docs/worksheets/FST02-FDT-TM3-6-260612_Worksheet_template.xlsx':
     '/server-docs/worksheets/FST02-FDT-TM3-6-260612_Worksheet_blank.pdf',
-  '/templates/STP07-PLT_Worksheet_template.xlsx':
-    '/server-docs/worksheets/FST07-FDT-PLT-1-261028_Worksheet_template.pdf',
+  '/templates/FST07-FDT-PLT-1-261125_Worksheet_template.xlsx':
+    '/server-docs/worksheets/FST07-FDT-PLT-1-261125_Worksheet_template.pdf',
+  '/server-docs/reports/FDT-PLT-RT-1-261125_Report_template.xlsx':
+    '/server-docs/reports/FDT-PLT-RT-1-261125_Report_template.pdf',
   '/server-docs/reports/FDT-PLT-RT-1-261028_Report_template.xlsx':
     '/server-docs/reports/FDT-PLT-RT-1-261028_Report_template.pdf',
+  '/server-docs/reports/FDT-TM3-RT-6-260708_Report_template.xlsx':
+    '/server-docs/reports/FDT-TM3-RT_Report_template.pdf',
+  '/server-docs/reports/FDT-D6760-RT-241209_Report_template.xlsx':
+    '/server-docs/reports/FDT-D6760-RT_Report_template.pdf',
+  '/server-docs/reports/GTT-C939-RT-2-261001_Report_template.xlsx':
+    '/server-docs/reports/GTT-C939-RT_Report_template.pdf',
+  '/server-docs/reports/GTT-C940-RT-2-261001_Report_template.xlsx':
+    '/server-docs/reports/GTT-C940-RT_Report_template.pdf',
+  '/server-docs/reports/RKT-D5731-RT-2-260730_Report_template.xlsx':
+    '/server-docs/reports/RKT-D5731-RT_Report_template.pdf',
 };
 
 export function getCompanionPdfUrl(rawUrl?: string): string | undefined {

@@ -1,20 +1,56 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
-import { JobItem } from '../types';
+import { JobItem, ProjectTestContext } from '../types';
+import { resolveJobSelectedTests } from '../data/officialDocRegistry';
 import { Badge } from '../components/Badge';
 import { SiteMapBox, buildPinnedGoogleMapsUrl } from '../components/SiteMapBox';
 import { JobDetailDrawer, JobEditModal } from '../components/JobModals';
+import { ProjectWorkspacePanel } from '../components/project/ProjectWorkspacePanel';
 import { MapPin, Plus, Search, Copy, Edit3, Wrench, ExternalLink, Map as MapIcon } from 'lucide-react';
 
-export const MobileJobsView: React.FC<{ onNavigateEquipment: () => void }> = ({ onNavigateEquipment }) => {
-  const { jobs, equipment, pushToast } = useApp();
+export const MobileJobsView: React.FC<{
+  onNavigateEquipment: () => void;
+  initialActiveJobNo?: string | null;
+  onActiveJobChange?: (jobNo: string | null) => void;
+  onStartProjectCalc?: (ctx: ProjectTestContext) => void;
+  onJumpProjectEquipment?: (ctx: ProjectTestContext) => void;
+  onJumpProjectSchedule?: (ctx: ProjectTestContext) => void;
+}> = ({
+  onNavigateEquipment,
+  initialActiveJobNo,
+  onActiveJobChange,
+  onStartProjectCalc,
+  onJumpProjectEquipment,
+  onJumpProjectSchedule,
+}) => {
+  const { jobs, equipment, calcRecords, pushToast } = useApp();
   const { tx } = usePrefs();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'active' | 'with_eq' | 'all'>('active');
   const [expandedMapNo, setExpandedMapNo] = useState<string | null>(null);
+  const [workspaceJobNo, setWorkspaceJobNo] = useState<string | null>(initialActiveJobNo || null);
   const [selectedJob, setSelectedJob] = useState<JobItem | null>(null);
   const [editingJob, setEditingJob] = useState<JobItem | 'new' | null>(null);
+
+  useEffect(() => {
+    if (initialActiveJobNo) setWorkspaceJobNo(initialActiveJobNo);
+  }, [initialActiveJobNo]);
+
+  const workspaceJob = useMemo(
+    () => (workspaceJobNo ? jobs.find((j) => j.no === workspaceJobNo) || null : null),
+    [workspaceJobNo, jobs]
+  );
+
+  const openWorkspace = (j: JobItem) => {
+    setWorkspaceJobNo(j.no);
+    onActiveJobChange?.(j.no);
+  };
+
+  const closeWorkspace = () => {
+    setWorkspaceJobNo(null);
+    onActiveJobChange?.(null);
+  };
 
   const eqCountByJob = useMemo(() => {
     const map: Record<string, number> = {};
@@ -44,6 +80,43 @@ export const MobileJobsView: React.FC<{ onNavigateEquipment: () => void }> = ({ 
     navigator.clipboard?.writeText(txt);
     pushToast(tx('已複製地盤資料及地圖連結', 'Site Info & Map Link Copied'), j.shortName);
   };
+
+  if (workspaceJob) {
+    return (
+      <div
+        className="w-full min-w-0"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+      >
+        <ProjectWorkspacePanel
+          job={workspaceJob}
+          onBack={closeWorkspace}
+          onEditJob={(j) => setEditingJob(j)}
+          onOpenLegacyDrawer={(j) => setSelectedJob(j)}
+          onStartCalc={(ctx) => onStartProjectCalc?.(ctx)}
+          onJumpEquipment={(ctx) => onJumpProjectEquipment?.(ctx)}
+          onJumpSchedule={(ctx) => onJumpProjectSchedule?.(ctx)}
+        />
+        <JobDetailDrawer
+          job={selectedJob}
+          onClose={() => setSelectedJob(null)}
+          onEdit={(j) => {
+            setSelectedJob(null);
+            setEditingJob(j);
+          }}
+          onGoEquipment={() => {
+            setSelectedJob(null);
+            onNavigateEquipment();
+          }}
+        />
+        {editingJob && (
+          <JobEditModal
+            existing={editingJob === 'new' ? null : editingJob}
+            onClose={() => setEditingJob(null)}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -139,7 +212,7 @@ export const MobileJobsView: React.FC<{ onNavigateEquipment: () => void }> = ({ 
                 </div>
               </div>
 
-              <div onClick={() => setSelectedJob(j)} className="cursor-pointer space-y-1.5">
+              <div onClick={() => openWorkspace(j)} className="cursor-pointer space-y-1.5">
                 <div className="text-sm font-extrabold text-slate-900 leading-snug break-words">
                   {j.shortName}
                 </div>
@@ -147,11 +220,18 @@ export const MobileJobsView: React.FC<{ onNavigateEquipment: () => void }> = ({ 
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                   <span className="break-words min-w-0">{j.mapAddress || j.site}</span>
                 </div>
-                {j.scope && (
-                  <div className="rounded-xl bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 leading-snug break-words">
-                    Scope · {j.scope}
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-1">
+                  {resolveJobSelectedTests(j, calcRecords).map((code) => (
+                    <span key={code} className="rounded-md bg-brand-wash border border-brand/25 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-brand-deep">
+                      {code}
+                    </span>
+                  ))}
+                  {resolveJobSelectedTests(j, calcRecords).length === 0 && j.scope && (
+                    <span className="rounded-xl bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 leading-snug break-words">
+                      Scope · {j.scope}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {mapOpen && <SiteMapBox job={j} heightClass="h-44" />}

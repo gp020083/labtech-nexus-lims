@@ -196,10 +196,12 @@ const TestDetail: React.FC<{
 
   const cleanStpFiles = useMemo(
     () =>
-      (test.stpFiles || []).filter(
-        (f) => !/\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)
-      ),
-    [test.stpFiles]
+      perms.canManageDocs || perms.role === 'operator' || perms.role === 'as' || perms.role === 'quality' || perms.role === 'admin'
+        ? test.stpFiles || []
+        : (test.stpFiles || []).filter(
+            (f) => !/\bMU\b|MU-|不確定度|Uncertainty|FC03-/i.test(`${f.docType || ''} ${f.fileName || ''} ${f.dataUrl || ''}`)
+          ),
+    [test.stpFiles, perms.canManageDocs, perms.role]
   );
 
   const fieldUploadedDocs = useMemo(

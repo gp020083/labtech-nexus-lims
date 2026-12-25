@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { usePermissions } from '../permissions';
 import { useApp } from '../store';
 import { usePrefs } from '../prefs';
-import { EquipmentItem } from '../types';
+import { EquipmentItem, TestCode } from '../types';
 import { getLoanOverdueStatus } from '../utils/limsRules';
 import { buildCalibrationForecast } from '../utils/limsProcessTools';
 import { EquipmentSubSectionId } from '../components/FieldNavShell';
@@ -64,7 +64,19 @@ export const EquipmentPage: React.FC<{
   subSection?: EquipmentSubSectionId;
   onChangeSubSection?: (sub: EquipmentSubSectionId) => void;
   onOpenDriveBatch?: () => void;
-}> = ({ subSection = 'loans', onChangeSubSection, onOpenDriveBatch }) => {
+  forcedFilterTest?: TestCode | null;
+  forcedCheckoutJobNo?: string | null;
+  onConsumeProjectJump?: () => void;
+  onBackToProject?: (jobNo: string) => void;
+}> = ({
+  subSection = 'loans',
+  onChangeSubSection,
+  onOpenDriveBatch,
+  forcedFilterTest,
+  forcedCheckoutJobNo,
+  onConsumeProjectJump,
+  onBackToProject,
+}) => {
   const { equipment, loans, events, uploadEquipmentCalCert, openPreviewDoc } = useApp();
   const { lang, tx } = usePrefs();
   const perms = usePermissions();
@@ -81,6 +93,21 @@ export const EquipmentPage: React.FC<{
   const [returnItem, setReturnItem] = useState<EquipmentItem | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [qrModal, setQrModal] = useState<{ mode: 'lookup' | 'labels'; code?: string | null } | null>(null);
+  const [projectBanner, setProjectBanner] = useState<{ jobNo?: string; testCode?: TestCode } | null>(null);
+
+  useEffect(() => {
+    if (forcedFilterTest || forcedCheckoutJobNo) {
+      if (forcedFilterTest) {
+        setTagFilter(forcedFilterTest);
+        setLoanFilter('available');
+      }
+      setProjectBanner({
+        jobNo: forcedCheckoutJobNo || undefined,
+        testCode: forcedFilterTest || undefined,
+      });
+      onConsumeProjectJump?.();
+    }
+  }, [forcedFilterTest, forcedCheckoutJobNo, onConsumeProjectJump]);
 
   useEffect(() => {
     setActiveSub(subSection);
@@ -289,6 +316,41 @@ export const EquipmentPage: React.FC<{
 
   return (
     <div className="space-y-4">
+      {projectBanner && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 font-bold text-amber-900">
+            {projectBanner.jobNo && (
+              <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                {projectBanner.jobNo}
+              </span>
+            )}
+            {projectBanner.testCode && (
+              <span className="rounded-md bg-amber-600 px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                {projectBanner.testCode}
+              </span>
+            )}
+            <span>{tx('已篩選此測試項目可用儀器，借出後可返回工程工作台', 'Filtered available gear for this test item')}</span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {projectBanner.jobNo && onBackToProject && (
+              <button
+                type="button"
+                onClick={() => onBackToProject(projectBanner.jobNo!)}
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer"
+              >
+                {tx('返回 Project 工作台', 'Back to Project')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => { setProjectBanner(null); setTagFilter('ALL'); setLoanFilter('all'); }}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 cursor-pointer"
+            >
+              {tx('清除篩選', 'Clear')}
+            </button>
+          </div>
+        </div>
+      )}
       {/* Page Header & View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 sm:px-5 shadow-xs">
         <div className="flex items-center gap-2.5">

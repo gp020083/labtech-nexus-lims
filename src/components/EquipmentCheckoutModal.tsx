@@ -4,8 +4,9 @@ import { useApp } from '../store';
 import { usePrefs } from '../prefs';
 import { STATIC_DATA } from '../data/initialState';
 import { EquipmentItem } from '../types';
-import { nowTimestamp, REF_TODAY } from '../utils';
+import { nowTimestamp, getHkTodayIso } from '../utils';
 import { evaluateCheckoutCompliance } from '../utils/limsRules';
+import { addDaysIso } from '../utils/limsProcessTools';
 import { X, PackagePlus, ShieldAlert, ShieldCheck, AlertTriangle } from 'lucide-react';
 
 function isTopmostModalBackdrop(target: HTMLElement | null): boolean {
@@ -33,9 +34,7 @@ function isTopmostModalBackdrop(target: HTMLElement | null): boolean {
 }
 
 function defaultExpectedReturnIso(baseIso: string): string {
-  const [y, m, d] = baseIso.split('-').map(Number);
-  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + 7));
-  return dt.toISOString().slice(0, 10);
+  return addDaysIso(baseIso || getHkTodayIso(), 7);
 }
 
 export const EquipmentCheckoutModal: React.FC<{
@@ -48,7 +47,7 @@ export const EquipmentCheckoutModal: React.FC<{
   const [jobNo, setJobNo] = useState('LT0002');
   const [customSite, setCustomSite] = useState('');
   const [checkoutDt, setCheckoutDt] = useState(() => nowTimestamp().replace(' ', 'T'));
-  const [expectedReturn, setExpectedReturn] = useState(() => defaultExpectedReturnIso(REF_TODAY));
+  const [expectedReturn, setExpectedReturn] = useState(() => defaultExpectedReturnIso(getHkTodayIso()));
   const [remark, setRemark] = useState('');
   const [overrideConfirmed, setOverrideConfirmed] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -56,7 +55,7 @@ export const EquipmentCheckoutModal: React.FC<{
   useEffect(() => {
     if (item) {
       setCheckoutDt(nowTimestamp().replace(' ', 'T'));
-      setExpectedReturn(defaultExpectedReturnIso(REF_TODAY));
+      setExpectedReturn(defaultExpectedReturnIso(getHkTodayIso()));
       setRemark('');
       setOverrideConfirmed(false);
     }
@@ -77,7 +76,7 @@ export const EquipmentCheckoutModal: React.FC<{
   }, [item, onClose]);
 
   const compliance = useMemo(
-    () => (item ? evaluateCheckoutCompliance(item, expectedReturn, REF_TODAY) : null),
+    () => (item ? evaluateCheckoutCompliance(item, expectedReturn, getHkTodayIso()) : null),
     [item, expectedReturn]
   );
 
